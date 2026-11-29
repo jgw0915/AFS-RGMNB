@@ -1,12 +1,96 @@
 from __future__ import annotations
 
 import csv
+from dataclasses import dataclass
 from pathlib import Path
+import re
 from typing import Dict, Optional, Tuple
 from ..utils.io import open_text
 RANKS6 = ("domain", "phylum", "class", "order", "family", "genus")
 RANKS7 = ("domain", "kingdom", "phylum", "class", "order", "family", "genus")
 BAD_TAXON = ("uncultured", "unclassified", "unknown", "unidentified", "metagenome", "incertae sedis", "environmental sample", "uncertain", "unassigned")
+
+STANDARD_RANKS = ("kingdom", "phylum", "class", "order", "family", "genus", "species")
+RANK_PREFIXES = dict(zip("kpcofgs", STANDARD_RANKS))
+
+
+def resolved_name(value):
+    name = value.strip()
+    normalized = name.casefold().replace("_", " ")
+    if (normalized in {"", "na", "none", "null", "not assigned"}
+            or any(term in normalized for term in BAD_TAXON)
+            or re.search(r"(?:^|\s)(?:sp|spp|cf|aff)\.?(?:\s|$)|^sh\d", normalized)):
+        return ""
+    return name
+
+
+def parse_ranked_lineage(raw, *, separator=";", prefix_separator="__"):
+    """Read explicit source rank markers. Preserve blanks and reject conflicts."""
+    names = dict.fromkeys(STANDARD_RANKS, "")
+    seen = set()
+    for token in raw.split(separator):
+        if not token.strip():
+            continue
+        prefix, marker, name = token.strip().partition(prefix_separator)
+        if not marker:
+            raise ValueError(f"Untyped lineage token: {token!r}")
+        rank = RANK_PREFIXES.get(prefix.casefold())
+        if rank is None:
+            continue
+        if rank in seen:
+            raise ValueError(f"Repeated lineage rank: {rank}")
+        seen.add(rank)
+        names[rank] = resolved_name(name)
+    return names
+
+
+@dataclass(frozen=True)
+class RankedTaxonomy:
+    sample_id: str
+    accession: str
+    taxid: str
+    names: dict[str, str]
+    rank_ids: dict[str, str]
+    original_lineage: str
+    mapping_source: str
+    group_id: str = ""
+
+    def label(self, rank):
+        if rank not in STANDARD_RANKS:
+            raise ValueError(f"Unsupported standard rank: {rank!r}")
+        if not self.names[rank]:
+            return None
+        if self.rank_ids.get(rank):
+            return self.rank_ids[rank]
+        return ";".join(f"{r}={self.names[r]}" for r in STANDARD_RANKS[:STANDARD_RANKS.index(rank) + 1])
+
+
+def load_ranked_metadata(path):
+    """Read standardized TSV metadata keyed by exact, versioned accession."""
+    import json
+
+    with open_text(Path(path)) as source:
+        reader = csv.DictReader(source, delimiter="\t")
+        required = {"sample_id", "accession", "taxid", "original_lineage", "mapping_source", *STANDARD_RANKS}
+        if not required.issubset(reader.fieldnames or []):
+            raise ValueError(f"Ranked metadata requires columns: {sorted(required)}")
+        records = {}
+        sample_ids = set()
+        for row in reader:
+            accession, sample = row["accession"], row["sample_id"]
+            if not (accession and sample and row["mapping_source"]) or any(row[r] is None for r in STANDARD_RANKS):
+                raise ValueError("Accession, sample ID, and mapping source are required")
+            if accession in records or sample in sample_ids:
+                raise ValueError(f"Duplicate accession or sample ID: {accession!r}, {sample!r}")
+            ids = json.loads(row.get("rank_ids") or "{}")
+            if not isinstance(ids, dict) or any(k not in STANDARD_RANKS or not isinstance(v, str)
+                                                for k, v in ids.items()):
+                raise ValueError(f"Invalid rank identifiers for {accession!r}")
+            sample_ids.add(sample)
+            records[accession] = RankedTaxonomy(
+                sample, accession, row["taxid"], {rank: resolved_name(row[rank]) for rank in STANDARD_RANKS},
+                ids, row["original_lineage"], row["mapping_source"], row.get("group_id") or "")
+    return records
 
 def parse_taxonomy(raw: str, rank_schema: str, domain: str) -> Optional[Dict[str, str]]:
     parts = [x.strip() for x in raw.strip().split(";")]

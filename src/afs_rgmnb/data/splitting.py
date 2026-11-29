@@ -7,6 +7,7 @@ fit/search/test roles; it does not change the classifier or selection objective.
 """
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import dataclass, field
 import hashlib
 import json
@@ -118,6 +119,30 @@ def group_count_vectors(X) -> np.ndarray:
     return _hash_vectors(_canonical_counts(X))
 
 
+def merge_identity_groups(*columns) -> np.ndarray:
+    """Take the transitive closure of aligned identity keys in separate namespaces."""
+    if not columns or any(len(col) != len(columns[0]) for col in columns):
+        raise ValueError("Identity columns must be row-aligned")
+    roots = list(range(len(columns[0])))
+
+    def root(index):
+        while index != roots[index]:
+            roots[index] = roots[roots[index]]
+            index = roots[index]
+        return index
+
+    for column in columns:
+        first = {}
+        for index, keys in enumerate(column):
+            for key in (keys if isinstance(keys, (tuple, list)) else (keys,)):
+                if key is None or key == "":
+                    continue
+                previous = first.setdefault(key, index)
+                a, b = root(previous), root(index)
+                roots[max(a, b)] = min(a, b)
+    return np.asarray([f"group_{root(i):09d}" for i in range(len(roots))])
+
+
 def _class_labels(values, *, name):
     # Validate scalar types before NumPy could turn numeric labels into strings.
     raw = np.asarray(values, dtype=object)
@@ -186,8 +211,50 @@ def _validate_partition_indices(n_samples, fit, search, test):
         raise ValueError("Partitions must cover all samples once, with no index overlap")
 
 
+def _coverage_partitions(labels, groups, fractions, seed):
+    """Assign whole groups, reserving a class-pure group in every partition."""
+    classes, label_index = np.unique(labels, return_inverse=True)
+    _, group_index = np.unique(groups, return_inverse=True)
+    sizes = [Counter() for _ in range(int(group_index.max()) + 1)]
+    for group, label in zip(group_index, label_index):
+        sizes[group][label] += 1
+    fractions = np.asarray(fractions)
+    k = len(fractions)
+    targets = fractions[:, None] * np.bincount(label_index, minlength=len(classes))
+    allocated = np.zeros_like(targets)
+    assignment = np.empty(len(sizes), dtype=int)
+    rng = np.random.default_rng(seed)
+    order = rng.permutation(len(sizes))
+    pure_by_class = [[] for _ in classes]
+    mixed = []
+    for group in order:
+        if len(sizes[group]) == 1:
+            pure_by_class[next(iter(sizes[group]))].append(group)
+        else:
+            mixed.append(group)
+    for column, label in enumerate(classes):
+        pure = pure_by_class[column]
+        if len(pure) < k:
+            raise ValueError(f"Class {label!r} lacks {k} class-pure identity groups")
+        pure.sort(key=lambda i: -sizes[i][column])
+        for offset, group in enumerate(pure):
+            unmet = np.flatnonzero(allocated[:, column] == 0)
+            options = unmet if len(pure) - offset == len(unmet) else np.arange(k)
+            deficit = targets[options, column] - allocated[options, column]
+            target = options[np.argmax(deficit)]
+            assignment[group] = target
+            allocated[target, column] += sizes[group][column]
+    for group in sorted(mixed, key=lambda i: -sum(sizes[i].values())):
+        present = sorted(sizes[group])
+        target = np.argmax(((targets[:, present] - allocated[:, present]) / targets[:, present]).mean(axis=1))
+        assignment[group] = target
+        allocated[target, present] += [sizes[group][column] for column in present]
+    return [np.flatnonzero(assignment[group_index] == i) for i in range(k)]
+
+
 def group_aware_splits(X, y, *, n_splits: int = 5, search_fraction: float = .2,
-                       seed: int = 42, sample_ids=None, class_order=None) -> SplitPlan:
+                       seed: int = 42, sample_ids=None, class_order=None, identity_groups=None,
+                       strategy="sgkf") -> SplitPlan:
     """Create outer SGKF folds and nested group-disjoint fit/search partitions.
 
     Nested SGKF uses k=round(1/min(f,1-f)), with k>=2. Among its feasible folds,
@@ -203,6 +270,8 @@ def group_aware_splits(X, y, *, n_splits: int = 5, search_fraction: float = .2,
     if (isinstance(seed, bool) or not isinstance(seed, (int, np.integer))
             or not 0 <= seed < 2**32):
         raise ValueError("seed must be an integer in [0,2**32)")
+    if strategy not in {"sgkf", "class_coverage"}:
+        raise ValueError(f"Unknown grouped split strategy: {strategy!r}")
     matrix = _canonical_counts(X)
     labels, classes = _labels(y, matrix.shape[0], class_order)
     if sample_ids is None:
@@ -215,6 +284,12 @@ def group_aware_splits(X, y, *, n_splits: int = 5, search_fraction: float = .2,
             raise ValueError("Sample IDs must be unique, nonempty and aligned with samples")
         identifiers = identifiers.copy()
     groups = _hash_vectors(matrix)
+    if identity_groups is not None:
+        identity_groups = np.asarray(identity_groups)
+        if (identity_groups.ndim != 1 or len(identity_groups) != len(labels)
+                or any(value is None or not str(value).strip() for value in identity_groups)):
+            raise ValueError("Identity groups must be nonempty and aligned with samples")
+        groups = merge_identity_groups(groups, identity_groups)
     unique_groups, group_sizes = np.unique(groups, return_counts=True)
     group_label_counts = {key: set() for key in unique_groups}
     for group, label in zip(groups, labels):
@@ -228,21 +303,33 @@ def group_aware_splits(X, y, *, n_splits: int = 5, search_fraction: float = .2,
                              "all-class outer coverage is infeasible; no classes were removed")
     inner_splits = max(2, int(np.floor(1 / min(search_fraction, 1 - search_fraction) + .5)))
     outer = StratifiedGroupKFold(n_splits=int(n_splits), shuffle=True, random_state=int(seed))
+    if strategy == "class_coverage":
+        inner_splits = 2
+        tests = _coverage_partitions(labels, groups, [1 / n_splits] * n_splits, seed)
+        outer_partitions = [(np.setdiff1d(np.arange(len(labels)), test), test) for test in tests]
+    else:
+        outer_partitions = outer.split(matrix, labels, groups)
     outer_test_coverage = np.zeros(matrix.shape[0], dtype=np.int64)
     full_proportions = _hist(labels, classes) / len(labels)
     folds = []
-    for fold_index, (train, test) in enumerate(outer.split(matrix, labels, groups)):
+    for fold_index, (train, test) in enumerate(outer_partitions):
         if np.any(_hist(labels[test], classes) == 0):
             raise ValueError(f"Outer fold {fold_index} lacks required test classes; no classes were removed")
         if len(np.unique(groups[train])) < inner_splits:
             raise ValueError("Too few training groups for the requested nested search fraction")
         inner_seed = (int(seed) + fold_index + 1) % 2**32
         inner = StratifiedGroupKFold(n_splits=inner_splits, shuffle=True, random_state=inner_seed)
+        if strategy == "class_coverage":
+            inner_partitions = [_coverage_partitions(labels[train], groups[train],
+                                [1 - search_fraction, search_fraction], inner_seed)]
+        else:
+            inner_partitions = inner.split(matrix[train], labels[train], groups[train])
         training_proportions = _hist(labels[train], classes) / len(train)
         candidates = []
         feasible = []
-        for inner_index, (remainder, heldout) in enumerate(inner.split(matrix[train], labels[train], groups[train])):
-            fit_local, search_local = (remainder, heldout) if search_fraction <= .5 else (heldout, remainder)
+        for inner_index, (remainder, heldout) in enumerate(inner_partitions):
+            fit_local, search_local = ((remainder, heldout) if strategy == "class_coverage" or search_fraction <= .5
+                                       else (heldout, remainder))
             fit, search = train[fit_local], train[search_local]
             fit_counts, search_counts = _hist(labels[fit], classes), _hist(labels[search], classes)
             covered = bool(np.all(fit_counts > 0) and np.all(search_counts > 0))
@@ -299,7 +386,9 @@ def group_aware_splits(X, y, *, n_splits: int = 5, search_fraction: float = .2,
     audit = {
         "protocol": "StratifiedGroupKFold outer and nested allocation-only SGKF selection",
         "stratification": "approximate; observed deviations recorded per partition",
-        "identity_definition": "SHA-256 canonical sparse count vector v1; labels excluded",
+        "identity_definition": ("SHA-256 canonical sparse count vector v1; labels excluded"
+                                if identity_groups is None else
+                                "Transitive union of supplied identity groups and identical count vectors"),
         "seed": int(seed), "outer_n_splits": int(n_splits),
         "requested_search_fraction": float(search_fraction),
         "inner_selection_objective": "absolute search-size error + mean absolute fit/search class-proportion deviations from outer train; ties first fold",
@@ -317,6 +406,11 @@ def group_aware_splits(X, y, *, n_splits: int = 5, search_fraction: float = .2,
         "limitations": ["Exact count-vector groups do not establish raw document identity or near-duplicate independence.",
                         "Historical preprocessing/vocabulary construction may contain unrecoverable upstream information; fit-only masks cannot undo it."],
     }
+    if identity_groups is not None:
+        audit["limitations"] = ["Dependence not represented by the supplied links or equal count vectors may remain."]
+    if strategy == "class_coverage":
+        audit["protocol"] = "Class-pure group reservation with greedy sample-count allocation"
+        audit["inner_selection_objective"] = "Greedy remaining class-size deficits with class coverage"
     return SplitPlan(groups, classes, identifiers, folds, audit)
 
 

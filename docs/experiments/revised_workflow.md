@@ -1,7 +1,7 @@
 # Revised Chapter 3 experiment
 
-The driver reads the senior’s preserved 20News integer-count matrix. It verifies
-the source fingerprint before splitting. Raw 20 Newsgroups messages and the
+The driver reads fingerprinted integer-count datasets. The default configuration
+uses the senior’s preserved 20News matrix. Raw 20 Newsgroups messages and the
 November 23 extraction demo use a separate reader and protocol.
 
 ```powershell
@@ -13,6 +13,28 @@ python scripts/run_revised_cv.py --config configs/experiments/20news_revised_dev
 Choose another empty directory to repeat. Add `--all-folds` to evaluate all the
 outer folds in the same plan. The reusable `run_cv` API also accepts other
 in-memory sparse count datasets, aligned labels, sample IDs and source feature IDs.
+
+### Input formats
+
+Set `source_format` and `source_path` in the configuration, or provide
+`--dataset-path` to override the path. Paths in configurations are relative to
+the repository root unless absolute. Historical `--archive` configurations remain
+supported and locate the document file without requiring other senior datasets.
+
+| Format | Input and integrity checks |
+|---|---|
+| `preserved_document` | Original senior class/fold/count text with `declared_features` and `source_fingerprint_sha256`. |
+| `ranked_fasta` | FASTA (optionally gzip), exact accession-aligned `metadata_path`, `taxonomy_rank` and optional explicit `population_path`. Pin file hashes under `fingerprints.source`, `metadata` and `population`. Included rows need a resolved taxonomy label and an audited identity group. |
+| `sparse_counts` | SciPy sparse NPZ, row-ordered `metadata_path` TSV with `sample_id` and `label` plus optional `group_id`, and `feature_ids_path` NPY in matrix-column order. Pin file hashes under `fingerprints.source`, `metadata` and `features`. |
+
+Group membership from input metadata is merged transitively with equal count
+vectors. Choose `cv.split_strategy=class_coverage` for a documented cohort with
+enough class-pure groups to reserve a group of each class in every role. The
+default `sgkf` retains the historical allocation. Use `--folds 0` to run an
+integration fold or `--folds 1 2 3 4` to run the remaining folds in an empty
+output directory, sharing the same settings and source fingerprints. The
+`--controls` flag enables held-out controls and the equal-budget random-search
+comparison. See the [November 30 experiments](../../reports/2026-11-30/experiment_validation.md).
 
 | Configuration | Interpretation |
 |---|---|
@@ -37,6 +59,8 @@ therefore preserves the result for a given fold under the same library versions.
 - `fold_NN/ensemble.npz` stores class order and the historical-best parameters and
   fit-column indices of each member. Reload with `VotingEnsemble.load(path)` and
   predict on `X_new[:, fit_columns]` using the original source dictionary and column order.
+- `fold_NN/metrics.json` checkpoints the completed fold immediately after its
+  arrays and model are saved.
 
 Model-building time spans JMH initialization through ensemble construction.
 Prediction is timed separately. Fold runtime starts before fit-column mapping and ends after
