@@ -1,6 +1,6 @@
 # November 30 implementation and handoff
 
-Started at 02:11 Taiwan time on a clean `experiment/revised-method-diagnostics`. The remote `main` query returned `e9a10817ef979858e67a11c48d90c3b370297eb8`. Created `experiment/dna-taxonomy-validation-20261130` from that revision. Protocol freezes were committed locally before scoring in `aa97a22` for 20News and `9a8f3a6` for LSU. The final implementation and derived reports are committed on the same branch. The email is a draft. No push, merge, email, research upload or sibling-project changes occurred.
+Started at 02:11 Taiwan time on a clean `experiment/revised-method-diagnostics`. The remote `main` query returned `e9a10817ef979858e67a11c48d90c3b370297eb8`. Created `experiment/dna-taxonomy-validation-20261130` from that revision. Protocol freezes were committed locally before scoring in `aa97a22` for 20News and `9a8f3a6` for LSU. Commit `9512c14` records the original local delivery after the runs. The email remains a draft.
 
 ## Changes
 
@@ -44,6 +44,27 @@ The LSU experiment population was also saved in ignored `data/extracted/2026-11-
 - Both real evaluations completed 5/5 folds. 20News gave 9.17% mean accuracy and 3.93 s mean build. RefSeq LSU Family gave 4.07% and 8.59 s. The document control run reproduced every primary prediction. The DNA class-coverage refactor reproduced every split audit after the experiment.
 - Both raw-data ignore directories and the model output ignore rule were verified with `git check-ignore -v`. Staging was reviewed by file name. Only source, tests, settings and derived report files were staged.
 - The one-page A4 PDF was rendered to `outputs/2026-11-30/weekly_summary_render.png` and visually checked. Text extraction reproduced representative Traditional Chinese headings and both reported accuracies from the embedded Noto Sans TC font.
+
+## Documentation and publication review
+
+The saved ten fold checkpoints, original configurations and input SHA-256
+digests were checked without rerunning the classifiers. The 72 results CSV
+rows and 5,670 per-class rows were reconciled to those records. The three
+candidate rows were reconciled to the full-source audit JSONs. The candidate
+CSV gained an explicit link reference to the detailed seven-rank coverage
+table. The existing PDF was reopened, rendered at 150 dpi and checked for
+legibility, A4 size and matching Traditional Chinese text and measurements.
+Its SHA-256 remains
+`7b1d0a5fa2580674093f2f529cd457a69a49279403a609efa77deeba472b822e`.
+
+The CSVs were decoded with strict UTF-8, carry the UTF-8 BOM, and parsed
+with consistent fields and row counts. The encoding follows Microsoft's
+Excel guidance. A desktop Excel installation was unavailable for a live
+import check. [Microsoft Excel UTF-8 guidance](https://support.microsoft.com/en-us/excel/opening-csv-utf-8-files-correctly-in-excel).
+
+The [reproduction and server deployment guide](../../docs/experiments/november30_reproduction.md)
+documents required private transfers and exact public input acquisition.
+Windows Server 2012 remains unverified.
 
 ## Decisions for advisor review
 

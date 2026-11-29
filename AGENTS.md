@@ -37,6 +37,12 @@ historical bests, then evaluate Dtest. Preserve the one-round diagnostics and
 dated reports for reproducibility. The development configuration exercises the
 algorithm; final comparator and experiment settings require scientific review.
 
+Before extending the completed November 30 experiments, read their
+`experiment_validation.md` and `docs/experiments/november30_reproduction.md`.
+Preserve the frozen configurations, source hashes and fold artifacts. Use
+saved records for documentation verification. The RefSeq LSU Family cohort is
+provisional, and the 20News source includes a previously examined holdout.
+
 ## Dataset and reporting rules
 
 - Preserve original multiclass labels and natural sample counts. No automatic

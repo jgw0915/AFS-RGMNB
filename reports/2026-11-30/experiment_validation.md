@@ -59,6 +59,10 @@ Model-building time includes JMH, adaptive subspace selection, swarm initializat
 
 ## Reproduction
 
+The [reproduction and server deployment guide](../../docs/experiments/november30_reproduction.md)
+lists required private files, public acquisitions, preprocessing commands
+and the historical Python environment.
+
 The runs pin the preserved document SHA-256 `2f18b7b11c294dda1d716988f38a4c1184c0344c1eec73ad0f510d0a887b1528` and DNA FASTA SHA-256 `eb0ebac765daf27416b051b7600338a14768c62d94005a12c6975671f0c458a3`. The configurations pin the aligned DNA metadata and population files. Config file SHA-256 values were `ec63faa8ce56f71ee6da3fbca87bc77743e8905815401766e5a9408dad26bab6` (20News) and `73227d8a7df033598eb92a41019563c5535e6ba7b9528ee928caf063e6177319` (LSU). Check out identical config bytes when comparing these file hashes. Each run records source module hashes, partitions, stage seeds, final selected physical feature IDs, particle histories and test predictions under ignored `outputs/2026-11-30/`. The sparse group allocator was refactored to lower memory after these runs. All five frozen LSU split audits, including role-index and group digests, were reproduced exactly after the refactor.
 
 The parsed JSON fingerprints, independent of checkout line endings, are `b263917124ac4d8df76e2797ecd8fb0d1bb3a1fa3828c24f0556dd51a7bc12c4` (20News) and `e6d6973c3a7d10f526ee0a5ed0e2a2ded8333f13ac0abb0a9e28bd53fc7bf2df` (LSU). The current runner records both byte and canonical JSON hashes.

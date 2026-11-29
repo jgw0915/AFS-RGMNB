@@ -14,7 +14,39 @@
 - [x] Verified Chapter 3 JMH, initial weights, inclusion updates, L1 change and
   sequential fixed-m sampling; 9 numerical tests (41 total local tests).
 
-## Current session
+## November 30 development delivery
+
+- [x] Acquire and audit NCBI RefSeq Fungal LSU, UNITE Fungi ITS 10.2 and MIDORI2
+  GB274 nucleotide COI LONGEST. Record seven-rank coverage, observed 8-mer
+  dimensions and grouped split eligibility in the [taxonomy audit](reports/2026-11-30/dna_taxonomy_inspection.md).
+- [x] Freeze and complete five folds on the preserved 20News topic counts
+  (18,828 records, 20 labels, 9.17% mean accuracy, 3.93 s mean build).
+- [x] Freeze and complete five folds on the provisional RefSeq LSU Family
+  cohort (9,103 records, 169 families, 4.07% mean accuracy, 8.59 s mean build).
+  Keep its unequal held-out fold sizes and 3.53% pooled accuracy visible.
+- [x] Measure fitted MNB and equal-budget independent random-search controls on
+  the same partitions. Preserve configuration order, saved measurements and
+  [reproduction commands](docs/experiments/november30_reproduction.md).
+- [x] Verify the [advisor PDF](reports/2026-11-30/weekly_summary_zh-TW.pdf),
+  comparison and result tables and the [email draft](reports/2026-11-30/email_draft_zh-TW.md).
+
+## Remaining research and deployment
+
+- [ ] Improve the effectiveness of randomly initialized MNB parameter search.
+  Review particle resets, vote ties and the gap to fitted MNB.
+- [ ] Evaluate PSO against equal-budget independent random search under a
+  reviewed replication design. The November 30 control ordering differs by dataset.
+- [ ] Review biological independence, cross-genus near-similarity, specimen and
+  study dependence, and the taxonomy eligibility protocol. Review the unequal
+  LSU fold sizes before formal comparison.
+- [ ] Obtain advisor approval for the provisional LSU Family cohort.
+- [ ] Resolve Q08 and finalize the Chi-square + Bagging-MNB comparator.
+- [ ] Run formal Chapter 4 comparisons with agreed cohorts, validation design,
+  tuning boundaries and repeated seeds.
+- [ ] Verify the actual Windows Server 2012 system, Python environment and
+  dependencies before reporting compatibility.
+
+## November 16 historical checkpoint
 
 - [x] Independently export/reload all three matrices; full distributions,
   runtime/memory, source fingerprints and two-page professor PDF visually verified.
@@ -42,8 +74,8 @@
   biological grouping and the bridge to 107 count rows/features remain unresolved.
 - The 107 gene class codes/names alone do not establish a consistent Family or
   Genus target. New headers require explicit schema and unresolved-label handling.
-- Classes with two records cannot be present in fit/search/test simultaneously;
-  full gene fivefold experiments need a reviewed target/eligibility protocol.
+- Classes with two records cannot be present in fit/search/test simultaneously.
+  The archived full gene populations still need a reviewed eligibility protocol.
 - Exact identical vectors now remain group-disjoint without label repair;
   near duplicates and historical upstream preprocessing still limit benchmark claims.
 - Exact historical stoplist/stemmer and DNA feature-ID-to-sequence order are unknown.
@@ -90,9 +122,10 @@
   The [run guide](README.md#diagnose-20news-search-accuracy) includes follow-up and reporting commands.
 - [x] Prepare sparse class/term document frequencies, reproducible bootstrap
   indices and the [Q08 proposal](reports/2026-11-26/baseline_protocol_proposal.md).
-- [ ] Agree on the independent validation design and comparator policies before
-  using further outer folds. Compare the two [provisional candidates](reports/2026-11-26/hyperparameter_sensitivity.md)
-  against fitted and equal-budget independent-random controls.
+- [x] Carry the lower-cost [provisional configuration](reports/2026-11-26/hyperparameter_sensitivity.md)
+  into the frozen November 30 development evaluations with fitted and equal-budget controls.
+- [ ] Agree on the independent validation design and comparator before formal
+  comparisons. The higher-cost configuration remains a development option.
 
 ## Reference and data-storage inspection (November 17)
 

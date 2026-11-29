@@ -132,10 +132,12 @@ def dataset_table(ncbi, unite, midori, output):
          "https://doi.org/10.5281/zenodo.24122066",
          "https://zenodo.org/api/records/24122066/files/MIDORI2_GB274_RAW.zip/content"],
     ]
+    rank_details = "dna_taxonomy_inspection.md#rank-mapping-completeness-and-group-feasibility（界、門、綱、目、科、屬、種）"
     write_csv(output / "dna_dataset_candidates.csv",
               ["資料集", "版本", "標記", "官方公布統計", "實測序列數", "實測八聯體特徵數",
-               "七階完整筆數", "符合群組條件科數", "符合群組條件屬數", "驗證狀態", "適用性", "來源", "下載位置"],
-              rows)
+               "七階完整筆數", "符合群組條件科數", "符合群組條件屬數", "驗證狀態", "適用性", "來源", "下載位置",
+               "七階分類覆蓋明細"],
+              [row + [rank_details] for row in rows])
     exclusions = ncbi["family_subset"]["excluded_classes"]
     write_csv(output / "ncbi_family_exclusions.csv", ["family_taxid", "family", "rows", "pure_groups", "reason"],
               [[label, row["name"], row["rows"], row["groups"], "Under five Family-pure groups"]

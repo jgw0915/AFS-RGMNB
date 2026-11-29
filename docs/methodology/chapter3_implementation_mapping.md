@@ -1,6 +1,8 @@
 # Chapter 3 implementation mapping
 
 Reviewed 2026-11-26 against thesis Git revision `059f00b643fd4e94ad0c8eb49b05ac2d9dd6be44`.
+The November 30 annotations below cover data adapters, grouped allocation and
+reported controls against the same fingerprinted thesis revision.
 Authoritative entry point: `../Master-Thesis/main.tex`. Its active order is
 `Chapter/First Chapter.tex`, `Chapter/Second Chapter.tex`, `Chapter/Third Chapter.tex`.
 Chapter 3 includes `Chapter/chapter3-notation-table.tex` and
@@ -69,7 +71,7 @@ flowchart TD
 |---|---|---|---|---|---|---|
 | 3.1 | `fig:chapter3-main-flow`, `tab:method-notation` | Fit/search build H, test evaluates H | `experiments/runner.py` | fold and method configuration | All T rounds finish before G searches and one vote construction | Implemented, event order tested |
 | 3.2.1 | `sec:method-extraction` | Documents → word occurrence counts; DNA → overlapping length-8 windows with stride 1 → count matrix | `features/dna_kmer.py`, `features/document.py`, `features/pipeline.py` | DNA k=8 fixed canonically; document tokenizer/stopwords explicit | Repeated windows retained, no normalization/TF-IDF, nonnegative integers, stable columns | Count semantics verified; ambiguous-base, U/T, stopword/stemming details not specified in body |
-| 3.2.2 | `sec:method-data-split` | Stratified K-fold test; each outer train is split into disjoint fit/search; only search scores candidates and PSO | `data/splitting.py`, `experiments/runner.py` | K≥2; fit/search ratio; seed | Disjoint indices; outer test covers each row once per repetition; all classes in fit/search; fit transformations do not see test | Implemented group-disjoint approximate stratification as explicit evaluation extension; all-class coverage/overlaps audited; fit-only mapping |
+| 3.2.2 | `sec:method-data-split` | Stratified K-fold test; each outer train is split into disjoint fit/search; only search scores candidates and PSO | `data/splitting.py`, `experiments/runner.py` | K≥2; fit/search ratio; seed | Disjoint indices; outer test covers each row once per repetition; all classes in fit/search/test; fit transformations do not see test | Preserved 20News uses nested SGKF. The provisional LSU cohort uses class-coverage allocation over transitive identity groups. These are evaluation protocols with audited overlaps and fit-only mapping. |
 | 3.3.1 | `eq:method-md-estimates` (3.1) | `p_hat_yj=(N_yj+alpha)/(sum_k N_yk+d*alpha)`, `pi_hat_y=n_y/n_fit`; fit counts → class probabilities | `methods/feature_scoring.py`, `methods/mnb.py` | alpha>0 | Row sums=1; positive probabilities; empirical priors; occurrence totals (not presence counts) | Implemented for JMH and reusable sparse class statistics; occurrence and empirical-prior tests pass |
 | 3.3.1 | `eq:method-md-complement` (3.2) | `p_bar_yj=sum_(y'≠y)[pi_hat_y'/(1-pi_hat_y)]p_hat_y'j` | `methods/feature_scoring.py` | none | Mixture excludes target class; weights sum=1; ≥2 represented classes | Implemented; class-frequency mixture tested against a hand calculation |
 | 3.3.1 | `eq:method-jmh-score` (3.3) | `s_j=sum_y[p_hat*log(p_hat/p_bar)+(1-p_hat)*log((1-p_hat)/(1-p_bar))]`; probabilities → length-d scores | `methods/feature_scoring.py` | same alpha | s≥0 (floating roundoff considered); equal class feature probabilities give zero; two classes reduce to Jeffreys divergence | Implemented; occurrence-count, binary Jeffreys and multiclass tests pass |
@@ -92,9 +94,15 @@ flowchart TD
 | 3.4.2 | `eq:method-pso-velocity` (3.19) | `v_tilde=.9*v+c1*rho1*(pbest-z)+c2*rho2*(gbest-z)`; rho values are scalars per particle/iteration | `methods/pso.py` | fixed w=.9; c1,c2>0; vmax>0 | Hand-calculated update; synchronous use of previous whole-swarm histories; no decreasing inertia | Implemented fixed .9 synchronous scalar-rho update; hand/snapshot tests pass |
 | 3.4.2 | unnumbered bounds, normalization and stopping prose | Redraw each out-of-range speed coordinate; add speed to position; invalid position resets whole particle and speed; otherwise block-normalize; evaluate all then update histories; stop identical positions or Imax updates | `methods/pso.py` | Imax≥1,vmax,N_p | No clipping/softmax; all coordinates valid after repair; histories preserved; score equality is insufficient to stop | Implemented Q07 position-map interpretation; exact convergence and redraw/reset tests pass |
 | 3.4.2 | `sec:method-ensemble`, `eq:method-vote` (3.20) | Fresh PSO per selected group; G members; equal hard vote; fixed class-order tie | `methods/ensemble.py` | G,class order | Fixed G; no member carryover, probability averaging or model weighting | Verified; label is within 3.4.2, not a separate subsection |
-| 3.5 | `sec:method-evaluation` | Held-out fold accuracy, mean, SD and elapsed time | `experiments/runner.py` | K, split fraction, seed, fold list | Aggregate only complete K-fold runs; record construction and prediction separately | Revised method executable. Comparator policies remain open (Q08) |
+| 3.5 | `sec:method-evaluation` | Held-out fold accuracy, mean, SD and elapsed time | `experiments/runner.py`, `experiments/test_controls.py` | K, split fraction, seed, fold list | Aggregate only complete K-fold runs; record construction and prediction separately | Both November 30 development datasets completed five folds. Fitted MNB and equal-budget independent random search are measured controls. The thesis comparator remains open (Q08). |
 
 ## Stage boundary and experiment scope
+
+The November 30 input adapters verify file digests and map either preserved
+document counts or ranked FASTA to the count interface. NCBI LSU Family
+labels come from the fingerprinted accession-to-taxonomy join and a declared
+eligible cohort. Neither taxonomy mapping nor group assignment changes the
+subspace and swarm equations. [Saved fold results and configuration](../../reports/2026-11-30/experiment_validation.md).
 
 Figure 3.1 sends the continuation branch from the stopping decision back to sampling.
 The stop branch leads to random MNB/PSO, ensemble construction and evaluation.

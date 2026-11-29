@@ -6,6 +6,36 @@ The executable method follows the November 25 Chapter 3. Each fold finishes adap
 subspace selection, runs one independent PSO search on each final subspace, constructs
 one equal-vote ensemble and scores its held-out test partition.
 
+## November 30 development results
+
+Both frozen five-fold evaluations completed on sparse CPU counts.
+
+| Dataset and target | Samples | Classes | AFS-RGMNB fold mean ± population SD | Pooled accuracy | Mean build per fold |
+|---|---:|---:|---:|---:|---:|
+| Preserved 20Newsgroups topic counts | 18,828 | 20 | 9.17% ± 0.52 pp | 9.17% | 3.93 s |
+| RefSeq Fungal LSU, provisional Family cohort | 9,103 | 169 | 4.07% ± 1.28 pp | 3.53% | 8.59 s |
+
+Full-feature fitted MNB averaged 86.74% and 72.93%. Equal-budget independent
+random search averaged 9.53% and 3.41%. The original 20News development holdout
+was previously examined. The LSU fold sizes ranged from 1,224 to 3,374. Its
+cohort retains all records in families with five or more Family-pure linked
+groups and awaits advisor approval. These runs are development evidence.
+
+The three audited DNA sources were **RefSeq Fungal LSU** (November 24 snapshot,
+12,887 sequences, 65,218 observed 8-mers), **UNITE Fungi ITS 10.2** (November 20
+release, 113,201 local FASTA records, 65,536 observed 8-mers), and **MIDORI2 GB274
+nucleotide COI LONGEST** (244,322 records, 65,532 observed 8-mers). Only the LSU
+cohort was run through the classifier. The audits document rank coverage and
+group eligibility for each source.
+
+- [Reproduction and server deployment](docs/experiments/november30_reproduction.md)
+- [Seven-rank taxonomy audit](reports/2026-11-30/dna_taxonomy_inspection.md) ·
+  [Candidate CSV](reports/2026-11-30/dna_dataset_candidates.csv)
+- [Per-fold controls, timings and fingerprints](reports/2026-11-30/experiment_validation.md) ·
+  [Result CSV](reports/2026-11-30/experiment_results.csv)
+- [Traditional Chinese advisor PDF](reports/2026-11-30/weekly_summary_zh-TW.pdf) ·
+  [Email draft](reports/2026-11-30/email_draft_zh-TW.md)
+
 ## Run the revised workflow
 
 After installing the package and pinned dependencies, run the fingerprinted
@@ -49,7 +79,7 @@ and Matplotlib installed. The measured report used Matplotlib 3.10.8.
 python scripts/summarize_search_diagnostics.py --ofat outputs/diagnosis/ofat --followup outputs/diagnosis/followup --confirmation outputs/diagnosis/confirmation --output outputs/diagnosis/report
 ```
 
-## November 16 progress report
+## November 16 preserved-count audit
 
 Start with [the Chinese professor summary](reports/2026-11-16/professor_summary_zh-TW.md),
 [the PDF](reports/2026-11-16/professor_report_zh-TW.pdf),

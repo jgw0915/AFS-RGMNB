@@ -23,6 +23,23 @@ archive into `raw/uci_splice/retrieved-2026-11-17/` and generated an 8-mer audit
 [candidate review](../docs/experiments/dataset_candidate_review.md) for measured
 results and limits; storage here does not make a dataset a final thesis choice.
 
+## November 30 runtime inputs
+
+The preserved document run requires one private `20newsOutput.txt` count
+file, which may be passed by absolute path. The RefSeq LSU run requires its
+fingerprinted FASTA under `raw/2026-11-30/ncbi/` and the generated
+`taxonomy.tsv` and `population.txt` under
+`extracted/2026-11-30/ncbi-family/`. The exact ranked GenBank and taxdump
+archives are needed to reconstruct the LSU metadata. The UNITE ITS and
+MIDORI2 COI releases support separate candidate audits. Their acquisitions
+and safe transfer instructions are in the
+[November 30 reproduction guide](../docs/experiments/november30_reproduction.md).
+
+The seven-rank source tables and original lineage associations stay ignored.
+The tracked publication contains measured aggregate counts and derived
+metrics. Senior programs and the sibling thesis serve as scientific
+references. The runner does not require either to classify supplied inputs.
+
 ## `raw/`: data before feature extraction
 
 Store original DNA/RNA sequence files, source document text, download archives,

@@ -4,6 +4,10 @@ The driver reads fingerprinted integer-count datasets. The default configuration
 uses the senior’s preserved 20News matrix. Raw 20 Newsgroups messages and the
 November 23 extraction demo use a separate reader and protocol.
 
+The [November 30 reproduction guide](november30_reproduction.md) gives the
+complete five-fold commands, required data files, frozen release checksums
+and measured environment for both 20Newsgroups and RefSeq LSU.
+
 ```powershell
 python -m pip install -r requirements.txt
 python -m pip install -e . --no-deps
@@ -63,11 +67,14 @@ therefore preserves the result for a given fold under the same library versions.
   arrays and model are saved.
 
 Model-building time spans JMH initialization through ensemble construction.
-Prediction is timed separately. Fold runtime starts before fit-column mapping and ends after
-accuracy calculation. CV runtime includes the common split plan, fold processing and artifact writes.
+Prediction is timed separately. Fold runtime starts before fit-column mapping
+and ends after scoring, including enabled controls, before checkpoint writes.
+CV runtime includes the common split plan, fold processing and artifact writes.
 The CLI also records elapsed time from source loading through result assembly, before writing the final JSON.
 Mean and population SD (ddof=0) summarize the K equally weighted fold accuracies only
 after all K folds have run. Each development fold retains its own accuracy.
+Pooled accuracy is total correct divided by total tested. Report both when
+test sizes differ, as they do in the provisional LSU Family experiment.
 
 ### Primary comparison
 
