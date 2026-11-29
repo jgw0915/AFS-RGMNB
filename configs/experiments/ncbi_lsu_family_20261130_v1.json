@@ -1,0 +1,44 @@
+{
+  "dataset": "ncbi_refseq_fungal_lsu_20261124_family_provisional",
+  "source_fingerprint_sha256": "eb0ebac765daf27416b051b7600338a14768c62d94005a12c6975671f0c458a3",
+  "adaptive": {
+    "n_groups": 3,
+    "candidates_per_group": 4,
+    "subspace_size": 128,
+    "alpha": 1.0,
+    "epsilon": 0.05,
+    "c0": 1.0,
+    "delta_q": 0.01,
+    "rq": 2,
+    "tmax": 4
+  },
+  "pso": {
+    "n_particles": 50,
+    "max_iterations": 5,
+    "c1": 1.4,
+    "c2": 1.4,
+    "vmax": 1e-05
+  },
+  "cv": {
+    "n_splits": 5,
+    "search_fraction": 0.2,
+    "seed": 42,
+    "folds": null,
+    "split_strategy": "class_coverage",
+    "min_fit_features": 5000
+  },
+  "protocol": "Frozen before the first DNA test. Family TaxID, at least five family-pure identity groups, all eligible rows at natural frequencies. Class coverage allocation, seed 42. Genus, specimen/accession, exact/reverse-complement and equal-vector links.",
+  "source_format": "ranked_fasta",
+  "source_path": "data/raw/2026-11-30/ncbi/fungi.28SrRNA.fna.gz",
+  "taxonomy_rank": "family",
+  "metadata_path": "data/extracted/2026-11-30/ncbi-family/taxonomy.tsv",
+  "population_path": "data/extracted/2026-11-30/ncbi-family/population.txt",
+  "minimum_samples": 500,
+  "controls": true,
+  "equal_budget_random": true,
+  "fingerprints": {
+    "source": "eb0ebac765daf27416b051b7600338a14768c62d94005a12c6975671f0c458a3",
+    "metadata": "fd9c10ccf77035bb5303c955d488285b332fd5f86e71d10518d5b5bfd8e1199d",
+    "population": "e4d0f92aa80ef716a50e507bcaa3507f9f7e9c21cf163ae235461dc727d33e7e"
+  }
+}
