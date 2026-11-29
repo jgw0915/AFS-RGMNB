@@ -1,0 +1,32 @@
+{
+    "dataset":  "tsai2019_20news_preserved_multiclass_counts",
+    "source_fingerprint_sha256":  "2f18b7b11c294dda1d716988f38a4c1184c0344c1eec73ad0f510d0a887b1528",
+    "declared_features":  83635,
+    "adaptive":  {
+                     "n_groups":  3,
+                     "candidates_per_group":  4,
+                     "subspace_size":  128,
+                     "alpha":  1.0,
+                     "epsilon":  0.05,
+                     "c0":  1.0,
+                     "delta_q":  0.01,
+                     "rq":  2,
+                     "tmax":  4
+                 },
+    "pso":  {
+                "n_particles":  50,
+                "max_iterations":  5,
+                "c1":  1.4,
+                "c2":  1.4,
+                "vmax":  0.00001
+            },
+    "cv":  {
+               "n_splits":  5,
+               "search_fraction":  0.2,
+               "seed":  42,
+               "folds":  null
+           },
+    "protocol":  "Frozen November 30 before new outer test evaluation. Primary accuracy, five nested group-aware folds, sequential single-thread CPU, archived fold 0 previously inspected. No tuning on Dtest.",
+    "source_format":  "preserved_document",
+    "source_path":  "reference/107-林幸辰/Program/00_前置處理/text/20Newsgroup/20newsOutput.txt"
+}
