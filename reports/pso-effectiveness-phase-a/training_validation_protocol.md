@@ -11,3 +11,15 @@ For a given partition and m, select features once with the frozen adaptive setti
 **C.** After A/B, at the unchanged historical bound, run Np=100/Imax=5 and Np=50/Imax=10, each paired with Np=50/Imax=5 for the same dataset, partition and seed. Save per-generation best and random-control curves. A separate m=256 pilot, Np>=200 and Imax>=25 are deferred pending findings and resource review. Fixing m isolates the budget effects. Score all prespecified outcomes even if unfavorable. The validation comparison is descriptive, especially with only three stochastic seeds. Do not pool particles as independent replicates.
 
 **Resource and recovery.** Sequential reference implementation, one swarm in memory, 30-minute initial elapsed-time allowance. Check the deadline and available memory before new work. Persist completed case receipts atomically under ignored outputs; an interrupted case can be repeated. Summaries may include only completed matched cases. The decision gate considers accepted-move winners, paired PSO minus independent-random accuracy on both development roles, fitted controls, voting ties and cost. Consistent useful accepted-move gains with promising paired validation can support scaling; mixed evidence warrants controlled follow-up; stagnation or regeneration without meaningful paired benefit warrants deferring the grid.
+## Observed partitions (recorded after the protocol freeze)
+
+Both partitions passed the three-role group-disjointness, exact row coverage and all-class checks. Values within a cell follow fit / search / validation order. Group counts describe distinct groups within each role. Matching aggregate sizes across split seeds conceal different members.
+
+| Dataset | Partition seed | Rows | Groups | Smallest class counts | Fit-observed features | Validation index SHA-256 prefix |
+|---|---:|---|---|---|---:|---|
+| 20News, 20 classes | 101 | 9,034 / 3,019 / 3,009 | 8,999 / 3,017 / 3,007 | 301 / 101 / 100 | 58,071 | 504f52ef6e2e |
+| 20News, 20 classes | 102 | 9,034 / 3,019 / 3,009 | 8,999 / 3,017 / 3,007 | 301 / 101 / 100 | 57,718 | 3279fb49ef8a |
+| LSU, 169 families | 101 | 3,493 / 1,182 / 1,054 | 799 / 513 / 534 | 2 / 1 / 1 | 57,705 | 17700b5d2ee6 |
+| LSU, 169 families | 102 | 3,493 / 1,182 / 1,054 | 799 / 513 / 534 | 2 / 1 / 1 | 57,779 | 5eb0ae14c8fc |
+
+Each row's adaptive search used four rounds. Within each panel the ordered group-specific features and initial population hashes can be checked in the winner-provenance CSV. The case receipts retain the full role digests. The LSU split preserved the outer-training population of 5,729 provisionally eligible sequences. Single-observation family coverage in validation limits per-family inference. Only fold 0's training pool was used; results quantify paired stochastic and split sensitivity within that pool.

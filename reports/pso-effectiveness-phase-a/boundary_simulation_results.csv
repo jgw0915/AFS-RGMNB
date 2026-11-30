@@ -1,4 +1,4 @@
-﻿target,M,m,dimension,vmax,mode,seed,trials,resets,reset_rate,wilson_low,wilson_high,violations_per_trial,redraw_rate,accepted,mean_accepted_coordinate_L1,fresh_poisson
+﻿target,classes,features,dimension,vmax,mode,seed,trials,resets,reset_rate,wilson_low,wilson_high,violations_per_trial,redraw_rate,accepted,mean_accepted_coordinate_L1,fresh_poisson
 ,20,128,2580,1e-08,fresh,20261201,800,0,0.0,0.0,0.004779050997111869,0.0,0.0,800,4.979653644794852e-09,0.00040679223759221956
 ,20,128,2580,1e-08,social,20261201,800,1,0.00125,0.0002206841055786609,0.0070464192640404275,0.00125,0.9999917635658915,799,4.975357211107856e-09,
 ,20,128,2580,1e-08,two_targets,20261201,800,1,0.00125,0.0002206841055786609,0.0070464192640404275,0.00125,0.9999990310077519,799,4.975351442669985e-09,

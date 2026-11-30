@@ -1,0 +1,11 @@
+stage,status,factor,Np,G,L,Tmax,Imax,m,vmax,configurations_per_dataset,scientific_question,release_condition
+reference,measured,baseline,50,3,4,4,5,128,1e-5,1,Reference on two training partitions and three swarm seeds,Complete
+phase_A,measured,velocity,50,3,4,4,5,128,1e-8 | 10pct-target | 1e-5 | 1e-4,4,Can reduced resets translate into useful accepted motion?,Complete
+phase_A,measured,particle count,100,3,4,4,5,128,1e-5,1,Do twice as many starting positions improve the paired comparison?,See search_budget_sensitivity.csv
+phase_A,measured,PSO iteration cap,50,3,4,4,10,128,1e-5,1,Which origins supply additional gains?,See search_budget_sensitivity.csv
+future_OFAT,conditional,subspace size,50,3,4,4,5,128 | 256,1e-5,2,How much fitted accuracy is gained and how much raw motion survives?,Advisor approves a fresh training validation design
+future_OFAT,conditional,group count,50,3 | 10,4,4,5,128,1e-5,2,How much do extra voters reduce ties with the same fitted and random controls?,First compare fixed prefixes to distinguish voting from adaptive selection
+future_OFAT,conditional,feature iterations,50,3,4,4 | 8,5,128,1e-5,2,Does longer feature selection aid the fitted ensemble?,Check Dsearch reuse and independent validation
+future_OFAT,conditional,PSO iterations,50,3,4,4,10 | 25,128,1e-5,2,Are later gains from accepted moves?,Reopen only after evidence of useful movement
+future_interaction,conditional,subspace size by speed rule,50,3,4,4,5,128 | 256,1e-5 | dimension-specific 10pct-target,4,Does the movement versus reset trade-off change with m?,Review prior OFAT and lock matched random controls first
+full_grid,deferred,cartesian inventory,100:100:800,10:10:100,4,50:50:200,50:50:200,128:128:1024,requires scientific decision,10240,8 x 10 x 4 x 4 x 8 across five separate axes,No execution authorized in Phase A

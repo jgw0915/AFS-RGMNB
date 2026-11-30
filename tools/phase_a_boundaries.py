@@ -45,7 +45,7 @@ def simulate(classes, m, bound, mode, n=800, seed=20261201):
         movement += float(abs(valid - z[accepted]).sum())
     low, high = wilson(resets, n)
     lam = bound * classes * (classes - 1 + m * (m - 1)) / 8
-    return dict(M=classes, m=m, dimension=dimension, vmax=bound, mode=mode,
+    return dict(classes=classes, features=m, dimension=dimension, vmax=bound, mode=mode,
                 seed=seed, trials=n, resets=resets, reset_rate=resets/n,
                 wilson_low=low, wilson_high=high, violations_per_trial=violations/n,
                 redraw_rate=redraws/(n*dimension), accepted=n-resets,
