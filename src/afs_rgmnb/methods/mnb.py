@@ -197,6 +197,7 @@ def _validated_parameters(parameters: MNBParameters) -> MNBParameters:
     if (prior.shape != (len(classes),) or conditional.shape != (len(classes), len(indices))
             or not np.all(np.isfinite(prior)) or not np.all(np.isfinite(conditional))
             or np.any(prior <= 0) or np.any(conditional <= 0)
+            or np.any(prior >= 1) or np.any(conditional >= 1)
             or not np.isclose(prior.sum(), 1, rtol=0, atol=1e-12)
             or not np.allclose(conditional.sum(axis=1), 1, rtol=0, atol=1e-12)):
         raise ValueError("Probabilities must be finite, positive, correctly shaped and normalized")

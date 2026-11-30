@@ -30,6 +30,16 @@
 - [x] Verify the [advisor PDF](reports/2026-11-30/weekly_summary_zh-TW.pdf),
   comparison and result tables and the [email draft](reports/2026-11-30/email_draft_zh-TW.md).
 
+## Mathematical audit and corrections
+
+- [x] Publish the independent Chapter 3 audit and PSO reset analysis.
+- [x] Stabilize the weighted JMH complement and near-equality KL, enforce the
+  open probability domain in both parameter blocks, and count voting ties in
+  declared class order. See [correction validation](reports/mathematical-audit/correction_validation.md).
+- [ ] Resolve the all-zero JMH policy and exact valid-position and repair
+  interpretation. Review whole-particle resets, velocity bounds and whether
+  to propose another probability-space parameterization.
+
 ## Remaining research and deployment
 
 - [ ] Improve the effectiveness of randomly initialized MNB parameter search.

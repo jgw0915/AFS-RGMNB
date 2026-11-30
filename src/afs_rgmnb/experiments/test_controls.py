@@ -23,8 +23,10 @@ def _vote_metrics(ensemble, X, y, prediction=None):
     result = _metrics(y, prediction, ensemble.classes)
     members = [model.predict(X) for model in ensemble.members]
     votes = np.zeros((len(y), len(ensemble.classes)), dtype=int)
+    class_index = {label: i for i, label in enumerate(ensemble.classes)}
     for member in members:
-        votes[np.arange(len(y)), np.searchsorted(ensemble.classes, member)] += 1
+        indices = np.fromiter(map(class_index.__getitem__, member), dtype=np.intp, count=len(y))
+        votes[np.arange(len(y)), indices] += 1
     result["voting_ties"] = int(np.count_nonzero((votes == votes.max(axis=1, keepdims=True)).sum(1) > 1))
     result["pair_disagreement"] = [float(np.mean(a != b)) for a, b in combinations(members, 2)]
     return result

@@ -1,7 +1,7 @@
 """Chapter 3 equations (3.1)-(3.3): count-event JMH, fitted on Dfit only.
 
-Input counts remain sparse. Class aggregates are sparse; only individual
-length-d probability/score vectors are dense. Bernoulli here splits one count
+Input counts and class aggregates remain sparse. Dense class-by-feature work
+is limited to a column block. Bernoulli here splits one count
 event into feature j versus the other features, not sample-level presence.
 """
 from __future__ import annotations
@@ -9,6 +9,18 @@ from __future__ import annotations
 import numpy as np
 from scipy import sparse
 from scipy.special import rel_entr
+
+
+def _kl_component(p, q, delta):
+    """Evaluate p log(p/q) - (p-q) with its quadratic limit at equality."""
+    near = np.abs(delta) <= 0.01 * q
+    result = np.empty_like(p)
+    u = delta[near] / q[near]
+    # (1+u) log(1+u) - u, through degree eight.
+    series = 1/2 + u*(-1/6 + u*(1/12 + u*(-1/20 + u*(1/30 + u*(-1/42 + u/56)))))
+    result[near] = (q[near] * u) * u * series
+    result[~near] = rel_entr(p[~near], q[~near]) - delta[~near]
+    return result
 
 
 def jmh_scores(X_fit, y_fit, *, alpha: float) -> np.ndarray:
@@ -41,40 +53,36 @@ def jmh_scores(X_fit, y_fit, *, alpha: float) -> np.ndarray:
     n, d = X.shape
     assignment = sparse.csr_matrix((np.ones(n), (encoded, np.arange(n))),
                                     shape=(len(classes), n))
-    counts = (assignment @ X.astype(np.float64)).tocsr()
+    counts = (assignment @ X.astype(np.float64)).tocsc()
     denominators = np.asarray(counts.sum(axis=1)).ravel() + d * alpha
-    priors = sizes / float(n)
-
-    def feature_prob(class_index):
-        values = np.full(d, alpha, dtype=np.float64)
-        row = counts.getrow(class_index)
-        values[row.indices] += row.data
-        values /= denominators[class_index]
-        if not np.all(np.isfinite(values)) or np.any((values <= 0) | (values >= 1)):
+    scores = np.empty(d, dtype=np.float64)
+    block_size = max(1, 262_144 // len(classes))
+    for start in range(0, d, block_size):
+        stop = min(start + block_size, d)
+        prob = counts[:, start:stop].toarray()
+        prob += alpha
+        prob /= denominators[:, None]
+        if not np.all(np.isfinite(prob)) or np.any((prob <= 0) | (prob >= 1)):
             raise ValueError("Smoothed probabilities cannot be represented safely in float64 (0,1)")
-        return values
-
-    mixture = np.zeros(d, dtype=np.float64)
-    reference = feature_prob(0)
-    identical_columns = np.ones(d, dtype=bool)
-    for class_index, prior in enumerate(priors):
-        p = feature_prob(class_index)
-        mixture += prior * p
-        identical_columns &= p == reference
-    scores = np.zeros(d, dtype=np.float64)
-    for class_index, prior in enumerate(priors):
-        p = feature_prob(class_index)
-        # Exactly equation (3.2); class-frequency weights enter only this mixture.
-        complement = (mixture - prior * p) / (1 - prior)
-        if np.any((complement <= 0) | (complement >= 1)):
-            raise ValueError("Complement probabilities outside representable (0,1)")
-        kl = rel_entr(p, complement) + rel_entr(1 - p, 1 - complement)
-        if not np.all(np.isfinite(kl)) or np.any(kl < -1e-12):
-            raise ValueError("Nonfinite or materially negative JMH divergence")
-        # Remove only negative cancellation within 1e-12, not positive scores.
-        scores += np.maximum(kl, 0)
-    # If all class probabilities are exactly equal, KL is exactly zero by the
-    # definition. Avoid spurious positive scores from complement-mixture rounding;
-    # no tolerance is used to erase small genuinely discriminative differences.
-    scores[identical_columns] = 0
+        # Sum both outcomes directly so the smaller one survives near either endpoint.
+        events = np.stack((prob, 1 - prob), axis=1)
+        weighted = events * sizes[:, None, None]
+        suffix = np.zeros((len(classes) + 1, 2, stop - start))
+        np.cumsum(weighted[::-1], axis=0, out=suffix[-2::-1])
+        prefix = np.zeros_like(events[0])
+        block_scores = scores[start:stop]
+        block_scores.fill(0)
+        for i, (p, p_other) in enumerate(events):
+            q, q_other = (prefix + suffix[i + 1]) / (n - sizes[i])
+            prefix += weighted[i]
+            if np.any((q <= 0) | (q_other <= 0)):
+                raise ValueError("Complement outcome probabilities are not representably positive")
+            # Derive the signed difference from the smaller outcome and use its
+            # negation for the other. The linear terms cancel algebraically.
+            delta = np.where(q <= q_other, p - q, q_other - p_other)
+            block_scores += _kl_component(p, q, delta)
+            block_scores += _kl_component(p_other, q_other, -delta)
+        if not np.all(np.isfinite(block_scores)) or np.any(block_scores < 0):
+            raise ValueError("Nonfinite or negative JMH divergence")
+        block_scores[np.all(prob == prob[0], axis=0)] = 0
     return scores

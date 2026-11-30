@@ -140,14 +140,12 @@ class IndependentMathAudit(unittest.TestCase):
         # P(U < V/3) = 1/6. Independent pairs in 3,000 different rows.
         self.assertLess(abs(below-500), 6*(3000*(1/6)*(5/6))**.5)
 
-    @unittest.expectedFailure
     def test_representable_leave_one_out_complement(self):
         rows = [[1,1,1],[1,1,1],[0,1,1],[0,2,2]]
         _, expected = reference_jmh(rows, [0,0,1,2], 1e-18)
         got = jmh_scores(rows, [0,0,1,2], alpha=1e-18)
         np.testing.assert_allclose(got, expected, rtol=1e-11, atol=0)
 
-    @unittest.expectedFailure
     def test_nearly_equal_token_laws_keep_their_jmh_scale(self):
         n = 10**9
         rows = [[n+(1+j)*int(i==j) for j in range(3)] for i in range(3)]
@@ -156,15 +154,20 @@ class IndependentMathAudit(unittest.TestCase):
         q = initial_probabilities(got, epsilon=.05)
         np.testing.assert_allclose(q, [.95*s/sum(expected)+.05/3 for s in expected], rtol=1e-4)
         np.testing.assert_allclose(got, expected, rtol=1e-4, atol=0)
+        permuted = jmh_scores(rows[::-1], [0,1,2], alpha=1)
+        np.testing.assert_allclose(permuted, expected, rtol=1e-4, atol=0)
 
-    @unittest.expectedFailure
     def test_parameters_above_one_are_rejected(self):
         invalid = MNBParameters(np.arange(3), np.arange(2), np.array([1+1e-13, 1e-13, 1e-13]),
                                 np.full((3,2), .5), 2)
         with self.assertRaises(ValueError):
             SubspaceMNB.from_parameters(invalid)
+        for endpoint in (1., 1+1e-13):
+            rows = np.array([[endpoint, 1e-13], [.5, .5], [.5, .5]])
+            invalid_row = MNBParameters(np.arange(3), np.arange(2), np.full(3, 1/3), rows, 2)
+            with self.subTest(endpoint=endpoint), self.assertRaises(ValueError):
+                SubspaceMNB.from_parameters(invalid_row)
 
-    @unittest.expectedFailure
     def test_tie_diagnostic_respects_declared_order(self):
         classes = np.array([9,2,15])
         models = []
@@ -177,3 +180,11 @@ class IndependentMathAudit(unittest.TestCase):
         x = np.zeros((3,2), int)
         np.testing.assert_array_equal(vote.predict(x), [9,9,9])
         self.assertEqual(_vote_metrics(vote, x, classes)["voting_ties"], 3)
+        for ordered in (np.array([2,9,15]), np.array(["z","a","m"])):
+            with self.subTest(classes=ordered):
+                other_models = [SubspaceMNB.from_parameters(MNBParameters(
+                    ordered, np.arange(2), model.class_prior_, np.full((3,2), .5), 2))
+                    for model in models]
+                other_vote = VotingEnsemble(other_models)
+                np.testing.assert_array_equal(other_vote.predict(x), [ordered[0]]*3)
+                self.assertEqual(_vote_metrics(other_vote, x, ordered)["voting_ties"], 3)
