@@ -34,6 +34,7 @@ from afs_rgmnb.methods.pso import PSOConfig
 from afs_rgmnb.experiments.test_controls import _metrics, _vote_metrics
 from afs_rgmnb.utils.reproducibility import environment_record, peak_rss_bytes
 from scripts.phase_a_pso import FILES, check_roles, digest, load_training, group_seed
+from scripts.phase_c_inputs import MANIFEST, expected_inputs, load_pool
 
 
 PARAMETERS = {"Np": ("pso", "n_particles"), "G": ("adaptive", "n_groups"),
@@ -95,9 +96,11 @@ def estimate(name, adaptive, pso, controls):
                           candidates=adaptive.candidates_per_group)
 
 
-def prepare(name, settings, mode, unit):
+def prepare(name, settings, mode, unit, *, pool=None, data_root=ROOT):
     start = perf_counter()
-    if mode == "training":
+    if pool is not None:
+        X, y, groups, source_rows = load_pool(name, settings, pool, data_root)
+    elif mode == "training":
         X, y, groups, source_rows, _, _ = load_training(name)
     else:
         dataset = load_dataset(settings, ROOT / settings["source_path"], root=ROOT)
@@ -106,7 +109,8 @@ def prepare(name, settings, mode, unit):
     loaded = perf_counter()
     cv = settings["cv"]
     if mode == "training":
-        roles = _coverage_partitions(y, groups, [.6,.2,.2], unit)
+        split_seed = unit if pool is None else pool["split_seed"]
+        roles = _coverage_partitions(y, groups, [.6,.2,.2], split_seed)
         check_roles(roles, groups, y)
         columns = np.unique(X[roles[0]].indices)
         matrices = [X[index][:, columns].tocsr() for index in roles]
@@ -125,6 +129,9 @@ def prepare(name, settings, mode, unit):
     role_identity = dict(rows=[len(idx) for idx in roles],
                          hashes=[digest(source_rows[idx]) for idx in roles],
                          columns=digest(columns), vocabulary=len(columns))
+    if pool is not None:
+        role_identity.update(pool=pool["fold"], groups=[len(set(groups[idx])) for idx in roles],
+                             classes=len(np.unique(labels[0])))
     seconds = dict(load_and_extract=loaded-start, split_and_matrix=perf_counter()-loaded)
     return SearchData(matrices[0], labels[0], matrices[1], labels[1]), matrices[2], labels[2], role_identity, seconds
 
@@ -145,7 +152,12 @@ def run_unit(name, settings, identity, unit, directory, *, deadline, limits):
     if existing is not None:
         return existing
     guard()
-    data, X_eval, y_eval, roles, timing = prepare(name, settings, mode, unit)
+    pools = identity.get("training_pools", {})
+    if pools:
+        data, X_eval, y_eval, roles, timing = prepare(
+            name, settings, mode, unit, pool=pools[str(unit)], data_root=Path(settings["_data_root"]))
+    else:
+        data, X_eval, y_eval, roles, timing = prepare(name, settings, mode, unit)
     checkpoint = Checkpoints(directory/"work", dict(identity, unit=unit, roles=roles))
     seed = identity["seed"]
     if mode == "training":
@@ -161,7 +173,8 @@ def run_unit(name, settings, identity, unit, directory, *, deadline, limits):
     guard()
     timing.update(feature_times)
     start = perf_counter()
-    results = {"proposed": _vote_metrics(ensemble, X_eval, y_eval)}
+    prediction = ensemble.predict(X_eval)
+    results = {"proposed": _vote_metrics(ensemble, X_eval, y_eval, prediction=prediction)}
     if mode == "training":
         results["proposed_search"] = _metrics(data.y_search, ensemble.predict(data.X_search),
                                              ensemble.classes)
@@ -186,6 +199,11 @@ def run_unit(name, settings, identity, unit, directory, *, deadline, limits):
     timing["checkpoint_serialization_this_invocation"] = checkpoint.serialization_seconds
     timing["unit_this_invocation"] = perf_counter()-started
     record = dict(unit=unit, roles=roles, feature_rounds=len(selected.history),
+                  feature_stop=selected.stop_reason,
+                  feature_deltas=[r["delta"] for r in selected.history],
+                  feature_weights_sha256=[r["sampling_weights_sha256"] for r in selected.history],
+                  ordered_subspace_sha256=[digest(v) for v in selected.selected_subspaces],
+                  prediction_sha256=digest(prediction),
                   candidate_evaluations=sum(len(group["accuracies"]) for r in selected.history
                                             for group in r["groups"]),
                   search_seed=search_seed, pso_seed=pso_seed, swarms=swarms, timings=timing,
@@ -278,6 +296,9 @@ def main():
     parser.add_argument("--select", nargs="+")
     parser.add_argument("--mode", choices=("training","outer"), default="training")
     parser.add_argument("--units", nargs="+", type=int)
+    parser.add_argument("--phase-c-pools", action="store_true")
+    parser.add_argument("--data-root", type=Path, default=ROOT,
+                        help="Root of the private Phase C inputs; excluded from experiment identity")
     parser.add_argument("--seed", type=int)
     parser.add_argument("--output", type=Path, default=ROOT/"outputs/phase-b")
     parser.add_argument("--sampler", choices=("reference","race"), default="reference")
@@ -300,6 +321,12 @@ def main():
         return
     if args.dataset is None:
         parser.error("--dataset is required")
+    if args.phase_c_pools and args.mode != "training":
+        parser.error("Phase C pools support training mode only")
+    data_root = args.data_root.resolve()
+    if data_root != ROOT and not args.phase_c_pools:
+        parser.error("--data-root is available for verified Phase C training pools")
+    pool_map = json.loads(MANIFEST.read_bytes())[args.dataset] if args.phase_c_pools else {}
     if not math.isfinite(args.minutes) or args.minutes <= 0 or args.memory_mib <= 0:
         parser.error("Use positive finite resource limits")
     if args.schedule:
@@ -334,8 +361,10 @@ def main():
         except ValueError as exc:
             parser.error(str(exc))
         adaptive, pso = AdaptiveConfig(**settings["adaptive"]), PSOConfig(**settings["pso"])
-        units = args.units or ([101,102] if args.mode == "training" else list(range(settings["cv"]["n_splits"])))
-        allowed = (101,102) if args.mode == "training" else range(settings["cv"]["n_splits"])
+        units = args.units or ([102,103] if pool_map else [101,102] if args.mode == "training"
+                               else list(range(settings["cv"]["n_splits"])))
+        allowed = (tuple(map(int,pool_map)) if pool_map else (101,102) if args.mode=="training"
+                   else range(settings["cv"]["n_splits"]))
         if len(set(units)) != len(units) or any(unit not in allowed for unit in units):
             parser.error("Invalid or duplicate units")
         seed = args.seed if args.seed is not None else int(row.get("seed") or settings["cv"]["seed"])
@@ -344,12 +373,15 @@ def main():
         source = dict(settings.get("fingerprints", {}))
         if "source_fingerprint_sha256" in settings:
             source["source"] = settings["source_fingerprint_sha256"]
-        if args.mode == "training":
+        if args.mode == "training" and not pool_map:
             source["training_index_archive"] = FILES[args.dataset][2]
         identity = dict(dataset=args.dataset, mode=args.mode, units=units, seed=seed,
                         sampler=args.sampler, fitness=args.fitness, controls=not args.no_controls,
                         config_sha256=config_sha, adaptive=asdict(adaptive), pso=asdict(pso),
                         source=source, environment=env, code_digest=fingerprint(code))
+        if pool_map:
+            identity["training_pools"] = {str(unit):pool_map[str(unit)] for unit in units}
+            settings["_data_root"] = str(data_root)
         required = estimate(args.dataset, adaptive, pso, not args.no_controls)
         case = fingerprint(identity)
         count = min(args.workers,len(units))
@@ -365,7 +397,10 @@ def main():
                 try:
                     input_key = (config_sha, args.mode)
                     if input_key not in verified:
-                        verify_inputs(args.dataset, settings, args.mode, source)
+                        if pool_map:
+                            expected_inputs(args.dataset,data_root,identity["training_pools"])
+                        else:
+                            verify_inputs(args.dataset, settings, args.mode, source)
                         verified.add(input_key)
                     run_configuration(output/case, identity, settings, required, deadline,
                                       args.memory_mib*MIB, args.workers)

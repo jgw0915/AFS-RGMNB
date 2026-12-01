@@ -1,0 +1,7 @@
+id,Np,G,Tmax,Imax,m,L,vmax,seed,scope
+rep-50x5-42,50,3,4,5,128,4,1e-5,42,reuse replication
+rep-100x5-42,100,3,4,5,128,4,1e-5,42,reuse replication
+rep-50x10-42,50,3,4,10,128,4,1e-5,42,reuse replication
+pilot-g10,50,10,4,5,128,4,1e-5,42,ensemble
+pilot-t50,50,3,50,5,128,4,1e-5,42,adaptive
+pilot-combined,100,10,4,10,128,4,1e-5,42,joint
