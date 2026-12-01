@@ -1,0 +1,17 @@
+# Implementation audit
+
+| Stage | Reference behavior | Phase B execution and measured finding |
+|---|---|---|
+| Load and extract | Source verification, preserved document counts, overlapping LSU 8-mer counts | Same reader and grouping. The combined load and extraction took 1.43 s on 20News and 3.98 s on LSU in the baseline prepared trials. Split and matrix preparation took 0.12 and 0.08 s. |
+| Fit statistics and JMH | Study only fit-observed columns and compute initial weights once | Same arithmetic. Fit statistics took 0.02/0.05 s and JMH plus initial weights took 0.09/0.92 s (20News/LSU). |
+| Candidate selection | Draw each ordered subspace, fit and score, retain first maximizer | Same default sampler. Sampling accounted for 2.08/2.34 s across 48 candidates, candidate fitting 0.09/0.24 s, and scoring 0.13/0.60 s. The optional race backend changes the seeded draws. |
+| PSO fitness | Validate and copy the CSR matrix and parameters, select columns, compute float64 scores | Canonicalize the selected CSR once, then apply the same sparse multiplication, prior addition and class argmax for each internally generated valid position. Fitness cost 0.17/1.67 s at 900 evaluations, with controls disabled. |
+| Velocity and boundaries | Shared scalar coefficients, then sequential coordinate redraws, whole-particle resets or normalization | Fill one next-velocity array in blocks of at most 16 particles using exactly the same arithmetic. Compute all coefficients before repairs, preserving draw order. Velocity arithmetic cost 0.008/0.238 s, redraw 0.007/0.050 s, reset 0.047/0.496 s, normalization 0.022/0.003 s. Initialization cost 0.039/0.102 s. |
+| Swarm retention | Full positions, velocities, personal bests, initial positions and per-particle score histories retained for every member when diagnostics are enabled | Keep the winning model, scalar best history, improvement origin, stop reason, counters and timings. A compact control retains only the highest-scoring shared initial particle. Compute controls inside each member's scope. |
+| Ensemble and persistence | One equal-weight vote per evaluation set | Construct one proposed ensemble from the G models in group order and then evaluate it. The no-control baseline construction took under 0.1 ms and prediction took 0.009/0.037 s. Scheduler checkpoints and control scoring have separate timing fields. |
+
+The benchmark values are single isolated OS processes per configuration. The detailed reference API remains available, including raw histories for smaller audits. Production PSO rules and the active Chapter 3 files were checked against their matching fingerprints. [Runtime measurements](runtime_benchmarks.csv)
+
+## Optional GPU study
+
+A candidate GPU design would transfer the selected CSR once per swarm and evaluate a bounded batch of particle log-probability matrices. For float64, an explicit row × class × batch score tensor needs 8nMB bytes. At n=1,182, M=169 and batch 32 that is 48.8 MiB before sparse index storage, probabilities, conversion, reduction and library workspace. Device transfers and per-update synchronization would compete with a fast CPU sparse scorer, especially for small document workloads. Accumulation order, exact class ties, boundary behavior and fitness discontinuities require seeded trajectory and label tests before admitting a device implementation. No CUDA dependency or GPU implementation is required for this package.

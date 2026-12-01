@@ -1,5 +1,17 @@
 # Thesis implementation roadmap
 
+## Phase B execution readiness
+
+- [x] Publish the verified Phase A development branch and preserve the archived trials.
+- [x] Validate compact sequential PSO against both frozen five-fold results.
+- [x] Measure the desktop CPU ladder and verify checkpoint recovery and worker ordering.
+- [x] Generate the full inventory and staged schedules without launching the grid.
+- [ ] Probe the exact lab host and complete its own pinned-environment smoke tests.
+- [ ] Review LSU replication, the PSO boundary interpretation and validation design.
+- [ ] Obtain explicit selection, host approval and resource budget for larger runs.
+
+See the [measured desktop envelope and gate status](reports/phase-b-scalability-readiness/scale_up_readiness_decision.md).
+
 ## Completed and verified
 
 - [x] Read active sibling thesis, resolve Chapter 3 equations and included notation.

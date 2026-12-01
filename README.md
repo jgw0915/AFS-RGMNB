@@ -1,5 +1,19 @@
 # AFS-RGMNB
 
+## Phase B bounded execution
+
+The sequential compact CPU runner retains each winning MNB and its diagnostic
+summary, then releases the active swarm arrays. It checks inputs and resource
+admission and resumes at adaptive-round, swarm, and fold boundaries. The
+reference feature sampler remains the default. Generate schedules with
+`python scripts/generate_phase_b_schedules.py` and inspect a single workload
+with `python scripts/run_phase_b.py plan --dataset 20news`.
+
+See the [desktop commands](reports/phase-b-scalability-readiness/desktop_execution_guide.md),
+[server deployment procedure](reports/phase-b-scalability-readiness/lab_server_deployment_guide.md),
+and [scale-up gates](reports/phase-b-scalability-readiness/scale_up_readiness_decision.md).
+Larger scientific schedules remain pending advisor review and explicit execution approval.
+
 A Python 3.10-compatible research framework for the NCKU master's thesis on
 randomly generated MNB ensembles for high-dimensional **multiclass** classification.
 The executable method follows the November 25 Chapter 3. Each fold finishes adaptive

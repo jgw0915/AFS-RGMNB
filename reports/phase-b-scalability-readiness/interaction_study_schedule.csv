@@ -1,0 +1,9 @@
+﻿id,status,Np,G,Tmax,Imax,m,L,vmax,seed,purpose
+interaction-00001,candidate,50,3,4,5,128,4,1e-06,42,Subspace size by velocity and particle count
+interaction-00002,candidate,100,3,4,5,128,4,1e-06,42,Subspace size by velocity and particle count
+interaction-00003,candidate,50,3,4,5,128,4,1e-05,42,Subspace size by velocity and particle count
+interaction-00004,candidate,100,3,4,5,128,4,1e-05,42,Subspace size by velocity and particle count
+interaction-00005,candidate,50,3,4,5,256,4,1e-06,42,Subspace size by velocity and particle count
+interaction-00006,candidate,100,3,4,5,256,4,1e-06,42,Subspace size by velocity and particle count
+interaction-00007,candidate,50,3,4,5,256,4,1e-05,42,Subspace size by velocity and particle count
+interaction-00008,candidate,100,3,4,5,256,4,1e-05,42,Subspace size by velocity and particle count
