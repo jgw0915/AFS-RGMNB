@@ -215,16 +215,17 @@ def swarm_metrics(result, data):
     return initial_model, member
 
 
-def random_budget_control(data, result):
+def random_budget_control(data, result, *, compact_initial=False):
     """Start with the same particles, spend the remaining evaluations on independent draws."""
     model = result.model
     trace = result.diagnostics
     first = result.history[0]
-    best = trace.initial_positions[first.best_particle_index]
+    best = trace.initial_positions[0 if compact_initial else first.best_particle_index]
+    initial_count = result.config.n_particles if compact_initial else len(trace.initial_positions)
     best_accuracy = first.best_fitness
     rng = np.random.default_rng(np.random.SeedSequence([result.seeds["pso"], 117]))
     X = data.X_search[:, model.feature_indices_]
-    for _ in range(result.fitness_evaluation_count - len(trace.initial_positions)):
+    for _ in range(result.fitness_evaluation_count - initial_count):
         params = generate_parameters(
             model.classes_, model.feature_indices_, model.n_features_in_, rng=rng
         )

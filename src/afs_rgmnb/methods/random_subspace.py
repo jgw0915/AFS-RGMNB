@@ -29,6 +29,21 @@ def sample_subspace(weights, size: int, *, rng: np.random.Generator) -> np.ndarr
     return chosen
 
 
+def sample_subspace_race(weights, size: int, *, rng: np.random.Generator) -> np.ndarray:
+    """Order independent exponential arrivals with rates proportional to weights."""
+    weights = validate_probabilities(weights)
+    if (isinstance(size, bool) or not isinstance(size, (int, np.integer))
+            or not 2 <= size <= len(weights)):
+        raise ValueError("Fixed subspace size must be an integer in [2,d]")
+    arrivals = rng.exponential(size=len(weights)) / weights
+    # A partition locates the cutoff; feature order breaks representational ties.
+    cutoff = np.partition(arrivals, size - 1)[size - 1]
+    earlier = np.flatnonzero(arrivals < cutoff)
+    tied = np.flatnonzero(arrivals == cutoff)[:size - len(earlier)]
+    chosen = np.concatenate((earlier, tied))
+    return chosen[np.lexsort((chosen, arrivals[chosen]))]
+
+
 @dataclass
 class CandidateResult:
     feature_indices: np.ndarray
@@ -98,7 +113,8 @@ def select_subspaces(X_fit, y_fit, X_search, y_search, *, n_groups: int,
 
 
 def select_round(stats, X_search, y_search, *, weights, rng, n_groups: int,
-                 candidates_per_group: int, subspace_size: int, alpha: float):
+                 candidates_per_group: int, subspace_size: int, alpha: float,
+                 sampler=sample_subspace, timings=None):
     """Equations (3.6)–(3.9). Draw and score one round using the supplied q and RNG."""
     from scipy import sparse
     from .mnb import SubspaceMNB, _class_labels
@@ -128,9 +144,16 @@ def select_round(stats, X_search, y_search, *, weights, rng, n_groups: int,
         candidates = []
         best_correct, best_index, best_model = -1, -1, None
         for index in range(candidates_per_group):
-            features = sample_subspace(weights, subspace_size, rng=rng)
+            start = time.perf_counter()
+            features = sampler(weights, subspace_size, rng=rng)
+            sampled = time.perf_counter()
             model = SubspaceMNB.from_statistics(stats, features, alpha=alpha)
+            fitted = time.perf_counter()
             correct = int(np.count_nonzero(model.predict(X_search) == truth))
+            if timings is not None:
+                for stage, elapsed in (("sampling", sampled - start), ("candidate_fit", fitted - sampled),
+                                       ("candidate_score", time.perf_counter() - fitted)):
+                    timings[stage] = timings.get(stage, 0.) + elapsed
             candidates.append(CandidateResult(features.copy(), correct / len(truth), correct, len(truth)))
             if correct > best_correct:  # strict improvement: first candidate wins ties
                 best_correct, best_index, best_model = correct, index, model

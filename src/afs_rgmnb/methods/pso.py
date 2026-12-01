@@ -9,6 +9,7 @@ than an additional equation claimed to appear in the active chapter.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from time import perf_counter
 
 import numpy as np
 
@@ -83,6 +84,8 @@ class SwarmDiagnostics:
     """Optional observations; neither selection nor random draws depend on these."""
     initial_positions: np.ndarray
     steps: list[dict] = field(default_factory=list)
+    compact: bool = False
+    seconds: dict = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -138,35 +141,60 @@ def _move_swarm(positions, velocities, personal_best, global_best, *, classes,
     this function never mutates personal/global best arrays.
     """
     rhos = rng.random((config.n_particles, 2))
-    next_velocities = _velocity_candidate(
-        positions, velocities, personal_best, global_best,
-        c1=config.c1, c2=config.c2, rhos=rhos)
+    compact = trace is not None and trace.compact
+    start = perf_counter()
+    if compact:
+        next_velocities = np.empty_like(velocities)
+        for offset in range(0, len(positions), 16):
+            block = slice(offset, offset + 16)
+            next_velocities[block] = _velocity_candidate(
+                positions[block], velocities[block], personal_best[block], global_best,
+                c1=config.c1, c2=config.c2, rhos=rhos[block])
+        trace.seconds["velocity"] = trace.seconds.get("velocity", 0.) + perf_counter() - start
+    else:
+        next_velocities = _velocity_candidate(
+            positions, velocities, personal_best, global_best,
+            c1=config.c1, c2=config.c2, rhos=rhos)
     next_positions = np.empty_like(positions)
     velocity_redraw_count = particle_reset_count = 0
     repaired_particles = 0
     accepted_movement = 0.0
+    reset_indices = []
     for particle in range(config.n_particles):
         velocity = next_velocities[particle]
         invalid_speed = ~np.isfinite(velocity) | (np.abs(velocity) > config.vmax)
         n_invalid = int(np.count_nonzero(invalid_speed))
         if n_invalid:
+            start = perf_counter() if compact else 0.
             repaired_particles += 1
             velocity[invalid_speed] = rng.uniform(-config.vmax, config.vmax, size=n_invalid)
             velocity_redraw_count += n_invalid
+            if compact:
+                trace.seconds["redraw"] = trace.seconds.get("redraw", 0.) + perf_counter() - start
         with np.errstate(over="ignore", invalid="ignore"):
             trial = positions[particle] + velocity
         if np.any(~np.isfinite(trial) | (trial <= 0) | (trial >= 1)):
+            start = perf_counter() if compact else 0.
             next_positions[particle], next_velocities[particle] = _initialize_particle(
                 classes, feature_indices, n_features_in, config=config, rng=rng)
             particle_reset_count += 1
+            if compact:
+                reset_indices.append(particle)
+                trace.seconds["reset"] = trace.seconds.get("reset", 0.) + perf_counter() - start
         else:
+            start = perf_counter() if compact else 0.
             next_positions[particle] = normalize_position(trial, len(classes), len(feature_indices))
+            if compact:
+                trace.seconds["normalization"] = trace.seconds.get("normalization", 0.) + perf_counter() - start
             if trace is not None:
                 accepted_movement += float(np.abs(next_positions[particle] - positions[particle]).sum())
     if trace is not None:
         trace.steps.append({"repaired_velocities": repaired_particles,
-                            "absolute_movement": float(np.abs(next_positions - positions).sum()),
+                            "absolute_movement": (None if compact else
+                                                  float(np.abs(next_positions - positions).sum())),
                             "accepted_absolute_movement": accepted_movement})
+        if compact:
+            trace.steps[-1]["reset_indices"] = reset_indices
     return next_positions, next_velocities, velocity_redraw_count, particle_reset_count
 
 
@@ -181,13 +209,25 @@ def _search_fitness(position, X_selected, truth, *, classes) -> float:
     return int(np.count_nonzero(predicted == truth)) / len(truth)
 
 
+def _prepared_predict(position, X, classes):
+    """Use the scorer's float64 operation order on canonical, preselected counts."""
+    n_classes = len(classes)
+    conditional = position[n_classes:].reshape(n_classes, X.shape[1])
+    scores = X @ np.log(conditional).T + np.log(position[:n_classes])
+    if not np.all(np.isfinite(scores)):
+        raise ValueError("Log scores cannot be represented safely in float64")
+    return classes[np.argmax(scores, axis=1)]
+
+
 def _positions_identical(positions) -> bool:
     # Exact positions, not approximate equality or equality of fitness.
     return bool(np.all(positions == positions[0]))
 
 
 def optimize_mnb(X_search, y_search, *, classes, feature_indices, n_features_in,
-                 config: PSOConfig, seed: int, diagnostics: bool = False) -> PSOResult:
+                 config: PSOConfig, seed: int, diagnostics: bool = False,
+                 compact: bool = False, prepared_fitness: bool = False,
+                 keep_initial_population: bool = True) -> PSOResult:
     """Search one selected subspace and return its historical-best MNB model.
 
     All classes must be represented in search data. No Dfit or Dtest argument
@@ -218,18 +258,31 @@ def optimize_mnb(X_search, y_search, *, classes, feature_indices, n_features_in,
     indices = _indices(feature_indices, int(n_features_in))
     X_selected = X[:, indices].tocsr()
     del X  # Full sample matrices are not retained in the search result.
+    if prepared_fitness:
+        X_selected = _counts(X_selected)
+
+    def evaluate(population):
+        if prepared_fitness:
+            return np.asarray([np.count_nonzero(_prepared_predict(z, X_selected, classes) == truth)
+                               / len(truth) for z in population])
+        return np.asarray([_search_fitness(z, X_selected, truth, classes=classes) for z in population])
     rng = np.random.default_rng(seed)
     dimension = len(classes) * (1 + len(indices))
     positions = np.empty((config.n_particles, dimension), dtype=np.float64)
     velocities = np.empty_like(positions)
+    begin = perf_counter()
     for particle in range(config.n_particles):
         positions[particle], velocities[particle] = _initialize_particle(
             classes, indices, int(n_features_in), config=config, rng=rng)
-    fitness = np.asarray([
-        _search_fitness(position, X_selected, truth, classes=classes)
-        for position in positions])
+    initialized = perf_counter()
+    fitness = evaluate(positions)
     personal_best = positions.copy()
-    trace = SwarmDiagnostics(positions.copy()) if diagnostics else None
+    trace = (SwarmDiagnostics(positions.copy() if keep_initial_population else
+                              positions[[int(np.argmax(fitness))]], compact=compact)
+             if diagnostics or compact else None)
+    if compact:
+        trace.seconds.update(initialization=initialized - begin, fitness=perf_counter() - initialized)
+    origins = np.full(config.n_particles, "initial", dtype="<U8") if compact else None
     personal_best_scores = fitness.copy()
     evaluations = config.n_particles
     total_velocity_redraws = total_particle_resets = 0
@@ -239,8 +292,8 @@ def optimize_mnb(X_search, y_search, *, classes, feature_indices, n_features_in,
         best_index = int(np.argmax(personal_best_scores))
         entry = PSOIteration(
             iteration, float(personal_best_scores[best_index]), best_index,
-            tuple(float(score) for score in fitness),
-            tuple(float(score) for score in personal_best_scores), evaluations,
+            () if compact else tuple(float(score) for score in fitness),
+            () if compact else tuple(float(score) for score in personal_best_scores), evaluations,
             redraws, resets, _positions_identical(positions))
         history.append(entry)
         return entry
@@ -255,17 +308,29 @@ def optimize_mnb(X_search, y_search, *, classes, feature_indices, n_features_in,
         positions, velocities, redraws, resets = _move_swarm(
             positions, velocities, personal_best, global_best, classes=classes,
             feature_indices=indices, n_features_in=int(n_features_in), config=config, rng=rng,
-            **({"trace": trace} if diagnostics else {}))
-        fitness = np.asarray([
-            _search_fitness(position, X_selected, truth, classes=classes)
-            for position in positions])
+            **({"trace": trace} if trace is not None else {}))
+        start = perf_counter()
+        fitness = evaluate(positions)
+        if compact:
+            trace.seconds["fitness"] += perf_counter() - start
         evaluations += config.n_particles
         improved = fitness > personal_best_scores
         personal_best[improved] = positions[improved]
         personal_best_scores[improved] = fitness[improved]
         total_velocity_redraws += redraws
         total_particle_resets += resets
+        previous_best = entry.best_fitness
         entry = record(iteration, redraws, resets)
+        if compact:
+            step = trace.steps[-1]
+            reset = np.zeros(config.n_particles, dtype=bool)
+            reset[step.pop("reset_indices")] = True
+            origins[improved & reset] = "reset"
+            origins[improved & ~reset] = "accepted"
+            step.update(winner=str(origins[entry.best_particle_index]),
+                        pbest_reset=int(np.sum(improved & reset)),
+                        pbest_accepted=int(np.sum(improved & ~reset)),
+                        global_improved=entry.best_fitness > previous_best)
 
     best_parameters = position_to_parameters(
         personal_best[entry.best_particle_index], classes, indices, int(n_features_in))
