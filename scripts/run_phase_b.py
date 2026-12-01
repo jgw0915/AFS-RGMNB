@@ -80,6 +80,13 @@ def settings_for(name, config, row):
     return settings, file_sha256(path)
 
 
+def validate_frozen_input(name, settings):
+    frozen, _ = settings_for(name, None, {})
+    fields = set(frozen) - {"adaptive", "pso"}
+    if any(settings.get(key) != frozen[key] for key in fields) or set(settings) != set(frozen):
+        raise ValueError("The resource model and split support only the frozen dataset contract")
+
+
 def estimate(name, adaptive, pso, controls):
     classes, rows, source = (20, 3800, 90*MIB) if name == "20news" else (169, 3400, 180*MIB)
     return estimate_bytes(classes=classes, features=adaptive.subspace_size, particles=pso.n_particles,
@@ -189,9 +196,48 @@ def run_unit(name, settings, identity, unit, directory, *, deadline, limits):
     return record
 
 
+def completed_units(output, identity):
+    units = identity["units"]
+    if not units or len(units) != len(set(units)):
+        raise ValueError("Expected distinct, nonempty units")
+    return [Checkpoints(output / f"unit_{unit}", dict(identity, unit=unit)).read("done")
+            for unit in units]
+
+
+def validate_completion(output, identity, complete):
+    units = identity["units"]
+    records = completed_units(output, identity)
+    if complete["units"] != units or any(r is None or r["unit"] != unit
+                                        for unit, r in zip(units, records, strict=True)):
+        raise ValueError(f"Missing or incorrect completed unit in {output}")
+    if complete["accuracy"] != [r["evaluation"]["proposed"]["accuracy"] for r in records]:
+        raise ValueError(f"Aggregate accuracy disagrees with its units in {output}")
+    return records
+
+
+def aggregate_completed(output):
+    seen = set()
+    for path in sorted(output.glob("*/complete.json")):
+        payload = json.loads(path.read_bytes())["body"]["payload"]
+        identity = payload["identity"]
+        if path.parent.name != fingerprint(identity):
+            raise ValueError(f"Configuration directory does not match identity: {path}")
+        complete = Checkpoints(path.parent, identity).read("complete")
+        records = validate_completion(path.parent, identity, complete)
+        for record in records:
+            unit_key = fingerprint(dict({k: v for k, v in identity.items() if k != "units"},
+                                        unit=record["unit"]))
+            if unit_key in seen:
+                raise ValueError("Duplicate completed unit across configuration receipts")
+            seen.add(unit_key)
+        yield path.parent, complete, records
+
+
 def run_configuration(output, identity, settings, required, deadline, limit, workers, worker_fn=run_unit):
     checkpoints = Checkpoints(output, identity)
-    if checkpoints.read("complete") is not None:
+    complete = checkpoints.read("complete")
+    if complete is not None:
+        validate_completion(output, identity, complete)
         print(output.name, "already complete")
         return
     tasks = []
@@ -199,7 +245,8 @@ def run_configuration(output, identity, settings, required, deadline, limit, wor
         path = output / f"unit_{unit}"
         path.mkdir(parents=True, exist_ok=True)
         tasks.append((identity["dataset"], settings, identity, unit, path))
-    pending = [task for task in tasks if Checkpoints(task[-1], dict(identity, unit=task[-2])).read("done") is None]
+    pending = [task for task, record in zip(tasks, completed_units(output, identity), strict=True)
+               if record is None]
     if pending:
         count = min(workers, len(pending))
         admit(required, workers=count, limit=limit, directory=output)
@@ -212,8 +259,8 @@ def run_configuration(output, identity, settings, required, deadline, limit, wor
                 futures = [pool.submit(worker_fn, *task, **kwargs) for task in pending]
                 for future in as_completed(futures):
                     future.result()
-    records = [Checkpoints(task[-1], dict(identity, unit=task[-2])).read("done") for task in tasks]
-    if [r["unit"] for r in records] != identity["units"]:
+    records = completed_units(output, identity)
+    if any(r is None or r["unit"] != unit for unit, r in zip(identity["units"], records, strict=True)):
         raise ValueError("Missing or duplicate completed units")
     accuracy = [r["evaluation"]["proposed"]["accuracy"] for r in records]
     checkpoints.write("complete", dict(identity=identity, units=identity["units"],
@@ -242,16 +289,8 @@ def main():
     args = parser.parse_args()
     output = args.output.resolve()
     if args.action == "aggregate":
-        for path in sorted(output.glob("*/complete.json")):
-            record = json.loads(path.read_bytes())
-            payload = record["body"]["payload"]
-            case = Checkpoints(path.parent, payload["identity"]).read("complete")
-            for unit in case["units"]:
-                unit_record = Checkpoints(path.parent/f"unit_{unit}",
-                                          dict(case["identity"],unit=unit)).read("done")
-                if unit_record is None or unit_record["unit"] != unit:
-                    raise ValueError(f"Missing or incorrect completed unit in {path.parent}")
-            print(json.dumps(dict(id=path.parent.name, **case)))
+        for directory, case, _ in list(aggregate_completed(output)):
+            print(json.dumps(dict(id=directory.name, **case)))
         for path in sorted(output.glob("*/failure.json")):
             if not (path.parent/"complete.json").exists():
                 record = json.loads(path.read_bytes())
@@ -290,6 +329,10 @@ def main():
     verified = set()
     for row in rows:
         settings, config_sha = settings_for(args.dataset, args.config, row)
+        try:
+            validate_frozen_input(args.dataset, settings)
+        except ValueError as exc:
+            parser.error(str(exc))
         adaptive, pso = AdaptiveConfig(**settings["adaptive"]), PSOConfig(**settings["pso"])
         units = args.units or ([101,102] if args.mode == "training" else list(range(settings["cv"]["n_splits"])))
         allowed = (101,102) if args.mode == "training" else range(settings["cv"]["n_splits"])
@@ -302,11 +345,6 @@ def main():
         if "source_fingerprint_sha256" in settings:
             source["source"] = settings["source_fingerprint_sha256"]
         if args.mode == "training":
-            if args.config is not None:
-                frozen, _ = settings_for(args.dataset, None, {})
-                fields = set(frozen) - {"adaptive","pso"}
-                if any(settings.get(k) != frozen[k] for k in fields):
-                    parser.error("Training mode requires the frozen dataset and split")
             source["training_index_archive"] = FILES[args.dataset][2]
         identity = dict(dataset=args.dataset, mode=args.mode, units=units, seed=seed,
                         sampler=args.sampler, fitness=args.fitness, controls=not args.no_controls,
