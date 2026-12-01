@@ -114,10 +114,12 @@ def select_subspaces(X_fit, y_fit, X_search, y_search, *, n_groups: int,
 
 def select_round(stats, X_search, y_search, *, weights, rng, n_groups: int,
                  candidates_per_group: int, subspace_size: int, alpha: float,
-                 sampler=sample_subspace, timings=None):
+                 sampler=None, timings=None):
     """Equations (3.6)–(3.9). Draw and score one round using the supplied q and RNG."""
     from scipy import sparse
     from .mnb import SubspaceMNB, _class_labels
+    if sampler is None:
+        sampler = sample_subspace
 
     weights = validate_probabilities(weights)
     if len(weights) != stats.n_features:

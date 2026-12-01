@@ -88,7 +88,8 @@ class PhaseBTests(unittest.TestCase):
             for a,b in zip(recovered[0].members,continuous[0].members,strict=True):
                 np.testing.assert_array_equal(a.feature_prob_,b.feature_prob_)
             for a,b in zip(recovered[4],continuous[4],strict=True):
-                self.assertEqual(a["history"],b["history"])
+                self.assertEqual(json.loads(json.dumps(a["history"])),
+                                 json.loads(json.dumps(b["history"])))
 
     def test_population_released_between_members(self):
         refs = []

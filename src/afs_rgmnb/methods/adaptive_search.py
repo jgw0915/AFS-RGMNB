@@ -10,7 +10,7 @@ import numpy as np
 from .adaptive_sampling import initial_probabilities, update_probabilities, weight_change
 from .feature_scoring import jmh_scores
 from .mnb import class_statistics
-from .random_subspace import sample_subspace, select_round
+from .random_subspace import select_round
 
 
 @dataclass(frozen=True)
@@ -53,7 +53,7 @@ class AdaptiveResult:
 
 def search_subspaces(X_fit, y_fit, X_search, y_search, *, config: AdaptiveConfig,
                      rng: np.random.Generator, class_order=None, retain_draws=False,
-                     sampler=sample_subspace, timings=None, resume=None, on_round=None,
+                     sampler=None, timings=None, resume=None, on_round=None,
                      compact=False) -> AdaptiveResult:
     start = perf_counter()
     stats = class_statistics(X_fit, y_fit, class_order=class_order)
