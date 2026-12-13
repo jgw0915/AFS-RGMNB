@@ -2,6 +2,8 @@
 import csv
 from hashlib import sha256
 import json
+import math
+import struct
 from pathlib import Path
 from statistics import mean, pstdev
 
@@ -33,6 +35,46 @@ def verified(path, key, identity):
     return body["payload"]
 
 
+def audit_group(group, d, i, archived):
+    contract = group["contract"]
+    n = len(d["classes"])
+    partial = d["variant"] == "partial_random"
+    meta = contract["partial"]
+    seed = archived["seed"]
+    if (contract["classes"] != d["classes"] or len(set(contract["features"])) != 128
+            or contract["method_variant"] != d["variant"] or contract["settings"] != d["pso"]
+            or group["seed"] != seed or contract["initialization_seed"] != seed
+            or contract["pso_seed"] != seed or contract["random_control_stream"] != [seed,117]
+            or group["dimension"] != (n+256 if partial else 129*n)):
+        raise ValueError(f"Bad parameter layout for group {i}")
+    if partial:
+        pair = meta["pair"]
+        if (len(set(pair)) != 2 or pair != sorted(pair) or min(pair)<0 or max(pair)>=n
+                or [d["classes"][j] for j in pair] != meta["selected_classes"]
+                or meta["fixed_conditional_source"] != "Dsearch"
+                or contract["selection_stream"] != [seed,271]
+                or group["cache_bytes"] != 8*d["roles"]["rows"][1]*(n-2)):
+            raise ValueError("Bad fixed class contract")
+    elif meta is not None or group["initial_sha"] != archived["initial_sha"]:
+        raise ValueError("Legacy initialization mismatch")
+    for field in ("model","random","initial"):
+        z = group[field]
+        rows = [z[start:start+128] for start in range(n,len(z),128)]
+        if (len(z) != n*129 or not all(0<x<1 for x in z)
+                or any(abs(math.fsum(row)-1)>1e-12 for row in [z[:n],*rows])):
+            raise ValueError("Probability constraint failure")
+        if partial:
+            raw = b"".join(struct.pack("<128d", *row) for j,row in enumerate(rows) if j not in pair)
+            if sha256(raw).hexdigest() != meta["fixed_sha256"]:
+                raise ValueError("Fixed conditional change")
+    curve = [s["best_fitness"] for s in group["history"]]
+    if (curve != sorted(curve) or group["best_fitness"] != curve[-1]
+            or group["evaluations"] != 50*len(curve)
+            or group["resets"] != sum(s["particle_reset_count"] for s in group["history"])
+            or group["redraws"] != sum(s["velocity_redraw_count"] for s in group["history"])):
+        raise ValueError("Swarm history mismatch")
+
+
 def read(name, unit, seed, variant, old):
     path = OUT/f"{name}-{unit}-{seed}-{variant}"
     if not (path/"done.json").exists():
@@ -46,9 +88,12 @@ def read(name, unit, seed, variant, old):
             or d["features"] != old["partition"]["features"]
             or d["ensemble_sha256"] != sha256((path/"ensemble.npz").read_bytes()).hexdigest()):
         raise ValueError("Artifact or partition mismatch")
+    if len(d["swarms"]) != 3 or len(d["features"]) != 3:
+        raise ValueError("Expected three members")
     for i, group in enumerate(d["swarms"]):
         key = f"swarm_{i:04d}"
         work = verified(path/"work"/(key+".json"), key, dict(identity, roles=d["roles"]))
+        audit_group(work, d, i, old["result"]["members"][i])
         if group != {k:v for k,v in work.items() if k not in ("model","initial","random")}:
             raise ValueError("Swarm summary changed")
         if group["evaluations"] != 50 + group["control_additional_evaluations"]:
@@ -139,8 +184,9 @@ def main():
                         results.append(row)
                         case[method_id] = row
                         if d:
-                            for c,r in zip(d["classes"],val["recall"],strict=True):
-                                recalls.append(dict(**key, method=method_id, label=c, validation_recall=r))
+                            for c,s,r in zip(d["classes"],record["search"]["recall"],val["recall"],strict=True):
+                                recalls.append(dict(**key, method=method_id, label=c,
+                                                    search_recall=s, validation_recall=r))
                 for a,b in (("total_pso","total_independent"), ("partial_pso","total_pso"),
                             ("partial_initial","total_initial"), ("partial_independent","total_independent"),
                             ("partial_pso","partial_independent"), ("partial_pso","partial_initial"),
@@ -170,6 +216,30 @@ def main():
                 for metric in ("search_accuracy","validation_accuracy","macro_f1","balanced_accuracy","tie_rate")
                 for fn in (mean,pstdev)}))
     write("method_summary", averages)
+    comparisons = []
+    for dataset, left, right in sorted({(r["dataset"],r["left"],r["right"]) for r in pairs}):
+        group = [r for r in pairs if (r["dataset"],r["left"],r["right"]) == (dataset,left,right)]
+        diffs = [row["validation_accuracy_pp"] for row in group]
+        comparisons.append(dict(dataset=dataset, left=left, right=right, cases=len(group),
+                                wins=sum(d>0 for d in diffs), ties=sum(d==0 for d in diffs),
+                                losses=sum(d<0 for d in diffs), mean_pp=mean(diffs),
+                                population_sd_pp=pstdev(diffs), min_pp=min(diffs), max_pp=max(diffs)))
+    write("paired_summary", comparisons)
+    cost = []
+    for i in range(0, len(status), 2):
+        key = {k: status[i][k] for k in ("dataset","unit","seed")}
+        values = [t for t in times if all(t[k] == v for k,v in key.items())]
+        if len(values) != 2:
+            continue
+        total, partial = values
+        diff = {k+"_change":partial[k]-total[k] for k in
+                ("feature_s","initialization_s","update_s","pso_inclusive_s","build_s","peak_mib")}
+        for field in ("reset_rate","redraw_rate"):
+            groups = [g for g in pso if all(g[k]==v for k,v in key.items())]
+            vals = [mean(g[field] for g in groups if g["variant"] == v) for v in PLAN["variants"]]
+            diff[field+"_change_pp"] = 100*(vals[1]-vals[0])
+        cost.append(dict(**key, either_resumed=total["resumed"] or partial["resumed"], **diff))
+    write("paired_costs", cost)
     print(len(times), "jobs verified,",len(results),"measurements,", len(recalls),"recalls")
 
 
