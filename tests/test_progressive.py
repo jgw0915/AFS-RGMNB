@@ -147,8 +147,11 @@ class Progressive(TestCase):
     def test_pending_status_and_export(self):
         args=["--stage","S2","--level","G50"]
         self.assertEqual(json.loads(self.invoke("status",*args))["counts"],{"pending":4})
-        with self.assertRaisesRegex(ValueError,"Incomplete"):
-            self.invoke("verify",*args)
+        with mock.patch.object(inputs,"load",return_value=None) as load:
+            with self.assertRaisesRegex(ValueError,"Incomplete"):
+                self.invoke("verify",*args)
+            self.assertEqual({(c.args[1],c.args[2]) for c in load.call_args_list},
+                             {(ds,u) for ds in d.PINS for u in (101,102)})
         dst=self.base/"empty.json"
         self.invoke("export",*args,"--destination",str(dst))
         summaries=report.aggregate(report.unpack(dst))
