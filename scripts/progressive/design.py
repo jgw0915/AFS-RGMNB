@@ -81,7 +81,7 @@ def environment(threads):
     files=git("ls-files","--",*paths).splitlines()
     require(files and not git("status","--porcelain","--",*paths),"Use a clean committed implementation")
     code=fingerprint({p:sha256((ROOT/p).read_bytes().replace(b"\r\n",b"\n")).hexdigest() for p in files})
-    return dict(commit=git("log","-1","--format=%H","--",*paths),code=code,
+    return dict(commit=git("log","-1","--format=%H","--",*paths),code=code,build_scope="active-v2",
                 python=platform.python_version(),os=platform.platform(),cpu=platform.processor(),
                 arch=platform.machine(),threads=threads,
                 deps={x:version(x) for x in ("numpy","scipy","scikit-learn","threadpoolctl","psutil")})

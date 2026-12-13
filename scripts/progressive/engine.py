@@ -96,12 +96,18 @@ def adaptive(job,data,cp,guard):
     a=AdaptiveConfig(x["G"],x["L"],x["m"],1.,.05,1.,.01,2,x["Tmax"])
     saved=cp.read("round")
     timing={}
+    elapsed=0. if saved is None else saved["active_s"]
     def save(payload):
-        cp.write("round",payload)
+        nonlocal elapsed,started
+        elapsed+=clock()-started
+        cp.write("round",dict(payload,active_s=elapsed))
         guard("feature",len(payload["history"]),len(payload["history"])*x["G"]*x["L"])
+        started=clock()
     guard("feature",0,0)
+    started=clock()
     sel=search_subspaces(data.X_fit,data.y_fit,data.X_search,data.y_search,config=a,
         rng=np.random.default_rng(42),compact=True,resume=saved,on_round=save,timings=timing)
+    elapsed+=clock()-started
     sets=[set(f) for f in sel.selected_subspaces]
     overlap=[len(u&v)/len(u|v) for u,v in combinations(sets,2)]
     last=sel.history[-1]
@@ -110,7 +116,7 @@ def adaptive(job,data,cp,guard):
                candidates=len(sel.history)*x["G"]*x["L"],
                selected_search=[g["accuracies"][g["selected_index"]] for g in last["groups"]],
                coverage=len(set.union(*sets)),overlap=mean(overlap) if overlap else None,
-               feature_s=sum(timing.values()),kernels=timing)
+               feature_s=elapsed,kernels=timing)
     return sel,stats
 
 

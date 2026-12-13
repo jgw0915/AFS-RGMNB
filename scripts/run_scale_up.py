@@ -65,6 +65,7 @@ def main(argv=None):
         return
     env=d.environment(cfg["threads"])
     if a.action=="preflight":
+        Checkpoints(s.output(cfg),env).read("environment")
         emit(s.preflight(cfg,env))
         return
     if not a.stage:
@@ -99,6 +100,10 @@ def main(argv=None):
     states=[s.status(cfg,j,locked) for j in panel]
     counts=Counter(x["status"] for x in states)
     if a.action in ("status","verify"):
+        if a.action=="verify":
+            from scripts.progressive.inputs import load
+            for name,unit in sorted({(j["dataset"],j["unit"]) for j in panel}):
+                load(cfg,name,unit)
         emit(dict(stage=a.stage,profile=a.profile,planned=len(panel),counts=dict(counts),locked=locked,
                   seconds=sum(x["seconds"] for x in states),cases=states))
         if a.action=="verify":

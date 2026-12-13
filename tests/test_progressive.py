@@ -136,6 +136,7 @@ class Progressive(TestCase):
         resumed=tiny("S5",self.base,lambda *args:calls.append(args))
         self.assertNotIn(("P05",0,0),calls)
         fresh=tiny("S5",self.base/"fresh")
+        self.assertGreaterEqual(fresh["feature"]["feature_s"],sum(fresh["feature"]["kernels"].values()))
         flipped=tiny("S5",self.base/"flipped",flipped=True)
         for other in [flipped,fresh]:
             self.assertEqual(resumed["groups"],other["groups"])
