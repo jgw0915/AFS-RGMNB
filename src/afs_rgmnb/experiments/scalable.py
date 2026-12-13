@@ -1,13 +1,10 @@
 """One-swarm retention and verified boundary checkpoints for Chapter 3."""
 from dataclasses import asdict
-import hashlib
-import json
-import os
-from tempfile import NamedTemporaryFile
 from time import perf_counter
 
 import numpy as np
 
+from .checkpoints import Checkpoints as Checkpoints, canonical as canonical, fingerprint as fingerprint
 from .diagnostics import SearchData, random_budget_control
 from ..methods.adaptive_search import search_subspaces
 from ..methods.ensemble import VotingEnsemble
@@ -16,50 +13,6 @@ from ..methods.partial_random import PartialLayout
 from ..methods.pso import optimize_mnb
 from ..methods.random_generation import parameters_to_position, position_to_parameters
 from ..methods.random_subspace import sample_subspace, sample_subspace_race
-
-
-def canonical(value):
-    return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
-
-
-def fingerprint(value):
-    return hashlib.sha256(canonical(value)).hexdigest()
-
-
-class Checkpoints:
-    def __init__(self, directory, identity):
-        self.directory = directory
-        self.identity = fingerprint(identity)
-        self.serialization_seconds = 0.
-
-    def read(self, key):
-        path = self.directory / f"{key}.json"
-        if not path.exists():
-            return None
-        record = json.loads(path.read_bytes())
-        body = record["body"]
-        if (body["identity"] != self.identity or body["key"] != key
-                or fingerprint(body) != record["sha256"]):
-            raise ValueError(f"Checkpoint integrity or identity mismatch: {path}")
-        return body["payload"]
-
-    def write(self, key, payload):
-        start = perf_counter()
-        self.directory.mkdir(parents=True, exist_ok=True)
-        path = self.directory / f"{key}.json"
-        body = dict(identity=self.identity, key=key, payload=payload)
-        with NamedTemporaryFile(dir=self.directory, suffix=".tmp", delete=False) as stream:
-            temp = stream.name
-            try:
-                stream.write(canonical(dict(body=body, sha256=fingerprint(body))))
-                stream.flush()
-                os.fsync(stream.fileno())
-            except BaseException:
-                stream.close()
-                os.unlink(temp)
-                raise
-        os.replace(temp, path)
-        self.serialization_seconds += perf_counter() - start
 
 
 def seed_children(seed, count):

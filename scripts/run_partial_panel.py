@@ -118,7 +118,10 @@ def execute(name, unit, root, variant, deadline):
     identity = dict(dataset=name, unit=unit, seed=root, method_variant=variant,
                     config=config_hash, sources=hashes, plan=PLAN, environment=env)
     cp = Checkpoints(folder, identity)
-    required = b.estimate(name, adaptive, pso, True)
+    # 1,505,793 entries at 12 bytes per entry plus row pointers fit in 24 MiB.
+    required = b.estimate_bytes(classes=20, features=128, particles=50, groups=3,
+                                search_rows=3800, source_bytes=24*b.MIB, controls=True,
+                                feature_rounds=4, candidates=4, method_variant=variant)
     # Only this bounded LSU loader batches the list-to-CSR conversion. The five
     # input allowances cover packed matrices and temporaries, separately from
     # Phase B's base, population, full models, history, score and cache terms.
@@ -214,11 +217,10 @@ def execute(name, unit, root, variant, deadline):
 def schedule(action):
     import psutil
     free = psutil.virtual_memory().available / 2**20
-    if free < 1280:
+    if free < 1065:
         raise SystemExit(f"Admission deferred: {free:.0f} MiB free before imports. "
-                         "Waiting for 1280 MiB before imports and live admission.")
-    from scripts.run_phase_b import run_lock
-    from afs_rgmnb.experiments.scalable import Checkpoints
+                         "Waiting for 1065 MiB before imports and live admission.")
+    from afs_rgmnb.experiments.checkpoints import Checkpoints, run_lock
     with run_lock(OUT):
         ledger = Checkpoints(OUT, PLAN)
         spent = ledger.read("seconds") or 0.

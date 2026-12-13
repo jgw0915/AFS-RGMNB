@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import argparse
 from concurrent.futures import ProcessPoolExecutor, as_completed
-from contextlib import contextmanager
 import csv
 from dataclasses import asdict
 import json
@@ -23,6 +22,7 @@ import numpy as np
 from threadpoolctl import threadpool_info
 
 from afs_rgmnb.data.splitting import _coverage_partitions, group_aware_splits, prepare_feature_partitions
+from afs_rgmnb.experiments.checkpoints import run_lock
 from afs_rgmnb.experiments.datasets import file_sha256, load_dataset
 from afs_rgmnb.experiments.diagnostics import SearchData
 from afs_rgmnb.experiments.resource_limits import MIB, admit, estimate_bytes
@@ -53,21 +53,6 @@ def verify_inputs(name, settings, mode, hashes):
     for key, path in paths.items():
         if file_sha256(ROOT/path) != hashes.get(key):
             raise ValueError(f"Input fingerprint mismatch for {key}")
-
-
-@contextmanager
-def run_lock(directory):
-    """Prevent concurrent schedulers from writing the same output, including after crashes."""
-    directory.mkdir(parents=True, exist_ok=True)
-    with (directory / ".lock").open("a+b") as lock:
-        if os.name == "nt":
-            import msvcrt
-            lock.seek(0)
-            msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
-        else:
-            import fcntl
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        yield
 
 
 def settings_for(name, config, row):
