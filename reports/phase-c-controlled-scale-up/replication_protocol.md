@@ -18,3 +18,24 @@ Measure the per-unit paired percentage-point difference between PSO and independ
 Run the three additional small pilot settings in both pools with seed 42. Pair the contrasts with the existing seed-42 baseline. Always run the full adaptive routine at G=10. Report ties, pair disagreement, iteration count, convergence deltas and final ordered subspace matches. The combined setting changes three factors, so its effect is joint. No pilot will choose settings for held-out test evaluation.
 
 Reserve a shared 30-minute execution budget for the two datasets and the two schedules. Pass the remaining time between invocations. Checkpoints guard each unit, completed adaptive round and swarm boundary. One already-started round, swarm plus matched control, or final scoring stage may run to its next safe boundary. Keep the 3,072 MiB admission cap and one worker for all scientific cases. The frozen settings and private allowlist hashes are in the schedule and manifest.
+
+## Exact desktop execution and recovery
+
+Run from the repository root. Export the private allowlists on the archival desktop once, then verify their frozen hashes. The export reads only fit and search arrays. On the lab host use the transferred allowlists and skip the export. The scientific run uses `cdec9204beb23c9269d2717e2d271d42108c0d31` and the final documentation commits preserve its scheduler code digest.
+
+```powershell
+$py = 'C:/Program Files/Python312/python.exe'
+$data = '.'
+$rep = 'reports/phase-c-controlled-scale-up/replication_schedule.csv'
+$pilot = 'reports/phase-c-controlled-scale-up/controlled_pilot_schedule.csv'
+& $py tools/phase_c_preflight.py
+& $py scripts/phase_c_inputs.py verify --data-root $data
+& $py scripts/run_phase_b.py plan --dataset lsu --phase-c-pools --schedule $rep --select rep-50x10-42
+& $py scripts/run_phase_b.py execute --dataset lsu --phase-c-pools --data-root $data --schedule $rep --select rep-50x10-42 --minutes 5 --output outputs/phase-c-replication
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File scripts/run_phase_c.ps1 -Python $py -Minutes 30 -DataRoot $data
+& $py scripts/run_phase_b.py aggregate --output outputs/phase-c-replication
+& $py scripts/run_phase_b.py aggregate --output outputs/phase-c-controlled_pilot
+& $py tools/summarize_phase_c.py
+```
+
+Use the bounded wrapper for the full replication and small pilot. The example execute line is the elective single-case form and shares the same receipt identity as the wrapper. To execute only a selected remaining pilot from the same code and environment, use `--schedule $pilot --select pilot-g10` and `--output outputs/phase-c-controlled_pilot` with the same dataset and pool flags. Resume by repeating the same command against the same directory. Insist on the exact source hashes and retain the separate folders. Each invocation uses a new resource deadline. Checkpoint histories retain the rounds and swarms already finished. An interruption inside a swarm restarts that member from its original seed.

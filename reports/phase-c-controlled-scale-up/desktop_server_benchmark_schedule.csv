@@ -1,0 +1,3 @@
+id,Np,G,Tmax,Imax,m,L,vmax,seed,datasets,purpose
+bench-swarm,50,1,4,5,128,4,1e-5,42,20news+lsu,single swarm with adaptive selection and matched control
+bench-ensemble,50,3,4,5,128,4,1e-5,42,20news+lsu,complete small ensemble with adaptive selection and controls
