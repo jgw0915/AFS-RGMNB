@@ -37,7 +37,11 @@ For partial_random, read docs/methodology/partial_random_mnb_specification.md.
 Estimate fixed rows only on Dsearch after the last feature iteration. Never
 redraw the ordered pair within a swarm. Bind checkpoints to the layout, frozen
 inputs, roles, environment and code. Use reports/partial-random-mnb/ for the
-bounded development comparison. Keep Phase C paused and outputs private.
+bounded development comparison. Use scripts/run_scale_up.py for the bounded
+Phase C design. Read docs/deployment/LAB_SERVER_EXECUTION_GUIDE.md. Keep the
+unrestricted grid paused and server operation manual. Never publish training
+packs or checkpoint trees. Full tests require requirements-lab-server.txt and
+requirements-phase-c-report.txt on Python 3.10.
 
 The [velocity study](reports/partial-random-mnb-velocity-study/README.md) is complete.
 Reuse the 84 cases. For private read-only reaggregation use

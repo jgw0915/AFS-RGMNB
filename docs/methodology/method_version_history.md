@@ -1,5 +1,9 @@
 # Method versions
 
+## Phase C progressive benchmark · experimental implementation
+
+The [numerical revision](https://github.com/jgw0915/AFS-RGMNB/commit/2d919cde5833229603247ba9040626306fef7f68) adds the [bounded study](../../reports/phase-c-progressive-scale-up/README.md), separate inertia diagnostic, matched and independent Bagging settings, and active-v2 timers. The [server guide](../deployment/LAB_SERVER_EXECUTION_GUIDE.md) pins the tested distribution. The [comparator](../../reports/phase-c-progressive-scale-up/bagging_mnb_specification.md) remains provisional under Q08. The six smoke cases do not select a final method, velocity interval or deployment scale.
+
 ## Independent velocity bounds • development checkpoint
 
 [63cc2ab1450ac936d0eb0df1401f250e9719868f](https://github.com/jgw0915/AFS-RGMNB/commit/63cc2ab1450ac936d0eb0df1401f250e9719868f) freezes the [seven-interval study](../../reports/partial-random-mnb-velocity-study/README.md). The original symmetric vmax API and both annotated releases remain intact. Explicit velocity_lower_bound and velocity_upper_bound replace vmax together for an asymmetric interval. Q07 remains unchanged. This study adapts the positive velocity range from 何政賢 (2024). It does not establish a new thesis default. See [math](../../reports/partial-random-mnb-velocity-study/mathematical_specification.md), [findings](../../reports/partial-random-mnb-velocity-study/research_findings.md) and [verification](../../reports/partial-random-mnb-velocity-study/implementation_validation.md).

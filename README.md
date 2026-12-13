@@ -1,5 +1,13 @@
 # AFS-RGMNB
 
+## Phase C progressive Bagging benchmark
+
+Start with the [Windows Server 2022 execution guide in Traditional Chinese](docs/deployment/LAB_SERVER_EXECUTION_GUIDE.md). The [study](reports/phase-c-progressive-scale-up/README.md) includes a manual Python 3.10 CLI for S0–S8. Six local smoke cases ran. The laboratory campaign and independent evaluation are pending.
+
+- [Comparator](reports/phase-c-progressive-scale-up/bagging_mnb_specification.md), [math](reports/phase-c-progressive-scale-up/mathematical_specification.md), [protocol](reports/phase-c-progressive-scale-up/experimental_protocol.md) and [resource estimates](reports/phase-c-progressive-scale-up/resource_estimation.md)
+- [Preliminary Excel report](reports/phase-c-progressive-scale-up/smoke/AFS-RGMNB_Phase_C_規模擴增與Bagging比較實驗報告.xlsx), [case records](reports/phase-c-progressive-scale-up/smoke/results.csv), [observations](reports/phase-c-progressive-scale-up/research_observations.md) and [limitations](reports/phase-c-progressive-scale-up/limitations_and_next_steps.md)
+- [Reproduction](reports/phase-c-progressive-scale-up/reproduction_guide.md), [test evidence](reports/phase-c-progressive-scale-up/implementation_validation.md) and [claim index](reports/phase-c-progressive-scale-up/evidence_index.md)
+
 ## Velocity study completed on main
 
 All 84 paired development cases are verified. V06 improved mean validation accuracy over V00 on both datasets. Its advantage over independent search varied by dataset. V05 regenerated every proposed move. No final velocity setting has been selected.
@@ -29,7 +37,7 @@ For the [paired development protocol](reports/partial-random-mnb/experimental_pr
 
 ## Local development
 
-Main integrates the corrected baseline, Phase A and Phase B. Phase C schedules are paused. See [recovery and branch history](reports/partial-random-mnb/repository_consolidation.md).
+Main integrates the corrected baseline, Phase A and Phase B. The original unrestricted grid remains paused. See [recovery and branch history](reports/partial-random-mnb/repository_consolidation.md).
 
 ## Phase B bounded execution
 

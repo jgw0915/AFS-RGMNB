@@ -1,5 +1,11 @@
 # Thesis implementation roadmap
 
+## Phase C progressive development
+
+- [x] Implement S0–S8, the provisional comparator and inertia control. Verify six local cases and [rebuild the report](reports/phase-c-progressive-scale-up/reproduction_guide.md).
+- [ ] Follow the [server guide](docs/deployment/LAB_SERVER_EXECUTION_GUIDE.md) for the actual host smoke, then S0 full, S1 screening and full.
+- [ ] Review validation, time and resources before each carry-over. Return sanitized results for independent checks before interpreting interactions.
+
 ## December 14
 
 - [x] Independently audit both releases and [verify GitHub consolidation](reports/partial-random-mnb/github_publication_verification.md).
@@ -11,7 +17,7 @@
 - [x] Implement and numerically test Partial Random MNB, matched controls and checkpoint recovery.
 - [ ] Review [paired development evidence](reports/partial-random-mnb/research_findings.md), uniform class selection, Dsearch reuse and Q07 with the advisor.
 - [ ] Once approved, apply the [revision proposal](reports/partial-random-mnb/equation_change_mapping.md) in the separate thesis project.
-- [ ] Finalize independent evaluation and Q08 before any scale-up. Phase C stays paused.
+- [ ] Finalize independent evaluation and Q08 before confirmatory experiments. Keep the unrestricted grid paused.
 
 ## Phase B execution readiness
 

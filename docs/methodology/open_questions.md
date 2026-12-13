@@ -1,5 +1,7 @@
 # Scientific questions and declared implementation choices
 
+Phase C update for Q08. The [provisional comparison](../../reports/phase-c-progressive-scale-up/bagging_mnb_specification.md) uses class-weighted presence ranking before bootstrap sampling and a pooled Dfit plus Dsearch training budget. Keep these choices open for advisor review.
+
 Reviewed 2026-11-26. Authority is the active `../Master-Thesis/main.tex` inclusion
 graph at revision `059f00b643fd4e94ad0c8eb49b05ac2d9dd6be44`, especially
 `Chapter/Third Chapter.tex`. The LaTeX project is read-only. This document records
