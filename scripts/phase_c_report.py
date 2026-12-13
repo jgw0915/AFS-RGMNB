@@ -172,7 +172,8 @@ def write_report(payload,folder,excel=True):
     if excel:
         from scripts.generate_phase_c_excel import build
         build(payload,tables,folder)
-    print("Exported",len(tables["results"]),"measurements into",folder)
+    # Keep progress messages portable to redirected Windows cp1252 streams.
+    print("Exported",len(tables["results"]),"measurements")
 
 
 def unpack(path):

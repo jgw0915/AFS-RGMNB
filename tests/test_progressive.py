@@ -197,5 +197,6 @@ class Progressive(TestCase):
         self.invoke("import","--package",str(SMOKE),"--destination",str(folder))
         self.assertTrue((folder/"summary.csv").exists())
         from tools.verify_phase_c_report import verify
-        report.write_report(payload,self.base/"xlsx")
+        with (self.base/"console.txt").open("w",encoding="cp1252") as log,redirect_stdout(log):
+            report.write_report(payload,self.base/"xlsx")
         verify(self.base/"xlsx")
