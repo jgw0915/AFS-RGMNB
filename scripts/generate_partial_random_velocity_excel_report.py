@@ -1,5 +1,7 @@
 """Build the meeting workbook from published tables alone. No model imports."""
 import csv
+from io import BytesIO
+from zipfile import ZipFile
 from datetime import datetime
 import json
 from pathlib import Path
@@ -15,6 +17,8 @@ env = manifest["environment"]
 settings = manifest["settings"]
 V = settings["bounds"]
 cases = {a["id"]:a for a in manifest["cases"]}
+if len(cases)!=84 or any(x["status"]!="complete" for x in cases.values()):
+    raise ValueError("This paired report requires the complete frozen panel")
 names = {"20news":"20News","lsu":"LSU Family"}
 methods = dict(full="完整 MNB",fitted="子集合 MNB",total_initial="完全／初始",total_independent="完全／隨機",
                total_pso="完全／PSO",partial_initial="部分／初始",partial_independent="部分／隨機",
@@ -69,7 +73,8 @@ for batch in data.values():
     batch.sort(key=lambda r:r["k"])
     assert len(batch)==6
 
-book = xlsxwriter.Workbook(FILE)
+buffer = BytesIO()
+book = xlsxwriter.Workbook(buffer)
 book.set_properties({"title":"部分參數隨機生成 MNB 與 PSO 粒子速度限制","author":"江冠緯"})
 font = "Microsoft JhengHei"
 navy,wine,teal,gray,blue = "#17334D","#843D51","#19766E","#EEF3F6","#467BA2"
@@ -86,7 +91,7 @@ def fmt(**opts):
 
 
 titles = ["研究摘要","實驗資料集","實驗參數設定","分類方法比較","速度限制實驗","PSO搜尋診斷","運算效率","完整實驗紀錄","研究結論與限制"]
-sheets = [book.add_worksheet(f"{i:02d} {name}") for i,name in enumerate(titles,1)]
+sheets = [book.add_worksheet(f"{i:02d}_{name}") for i,name in enumerate(titles,1)]
 widths = {}
 def setup(i,caption,w,end):
     sh = sheets[i-1]
@@ -203,7 +208,7 @@ log.add_table(5,1,r-2,35,{"name":"Measurements","style":None,
 
 def rg(key,col):
     a = ranges[key]
-    return f"'08 完整實驗紀錄'!{col}{a}:{col}{a+5}"
+    return f"'{log.name}'!{col}{a}:{col}{a+5}"
 
 
 def values(key,col):
@@ -421,9 +426,9 @@ for i,(label,senior,old,new,why) in enumerate([
 note(pr,44,"表 D　執行規劃。兩筆 V06 先導案例計入排程。單一程序依序執行，V00 重跑補足診斷。",True,h=23)
 header(pr,45,"資料集數|各資料集單元數|種子數|預定案例|完成|失敗|待執行")
 line(pr,46,[2,2,3,("B46*C46*D46*COUNTA(B26:B32)",len(rows("experiment_schedule"))),
-          ('COUNTIF(\'08 完整實驗紀錄\'!E7:E378,"PSO")',len(cases)),0,("E46-F46-G46",0)],[I]*7)
-header(pr,48,"累計執行秒|數值預算秒|工作程序")
-line(pr,49,[manifest["elapsed_s"],settings["budget_s"],settings["workers"]],[S,I,I])
+          ('COUNTIF(\'08_完整實驗紀錄\'!E7:E378,"PSO")',len(cases)),0,("E46-F46-G46",0)],[I]*7)
+header(pr,48,"累計執行秒|原執行預算秒|工作程序|略過案例|續作時間限制")
+line(pr,49,[manifest["elapsed_s"],settings["budget_s"],settings["workers"],0,"已解除，無待執行案例"],[S,I,I,I])
 pr.print_area("A1:H49")
 
 summary=setup(1,"高維度資料分類之隨機生成多項式簡易貝氏集成方法",[17,15,15,14,14,14,15,14,14,14,14,15],39)
@@ -436,7 +441,7 @@ for j,d in enumerate(names):
     def pooled(k,num,den):
         return sum(z["counts"][num] for z in data[k])/sum(z["counts"][den] for z in data[k])
     line(summary,8+j,[names[d],avg(x),avg(y),diff(y,x),avg(x,"Y"),avg(y,"Y"),
-         (f"'07 運算效率'!E{6+7*j}",1-sumdiag(d,"V00")["dimension"]/6/(2580 if j==0 else 21801)),
+         (f"'{cost.name}'!E{6+7*j}",1-sumdiag(d,"V00")["dimension"]/6/(2580 if j==0 else 21801)),
          pooled(x,0,1),pooled(y,0,1),pooled(y,2,3),diff(y,x,"Y"),(f"COUNT({rg(y,'Y')})",sum(z is not None for z in values(y,"Y")))],
          [None,P,P,D,S,S,P,P,P,P,S,I])
 chart(summary,"B11","開發驗證分類正確率",8,9,1,[("完全",2,wine),("部分",3,teal)],"%",540,214)
@@ -481,4 +486,12 @@ for topic,paragraphs in sections:
     r+=1
 last.print_area(0,0,r-2,8)
 book.close()
+# Excel calculation preferences. Keep XlsxWriter's chart and formula caches intact.
+with ZipFile(buffer) as source, ZipFile(FILE, "w") as output:
+    for part in source.infolist():
+        content = source.read(part)
+        if part.filename == "xl/workbook.xml":
+            content = content.replace(b"<calcPr ", b'<calcPr calcMode="autoNoTable" iterate="1" '
+                                      b'iterateCount="100" iterateDelta="0.001" ', 1)
+        output.writestr(part,content)
 print(FILE.name,FILE.stat().st_size)

@@ -50,7 +50,7 @@ def wtl(x,y):
     return "/".join(map(str,[sum(a>b for a,b in pairs),sum(a==b for a,b in pairs),sum(a<b for a,b in pairs)]))
 
 
-assert [x.split(" ",1)[1] for x in raw.sheetnames]==[
+assert [x.split("_",1)[1] for x in raw.sheetnames]==[
     "研究摘要","實驗資料集","實驗參數設定","分類方法比較","速度限制實驗","PSO搜尋診斷","運算效率","完整實驗紀錄","研究結論與限制"]
 assert not raw._external_links
 assert [len(s._charts) for s in raw]==[3,0,0,3,4,4,3,0,0]
@@ -102,7 +102,7 @@ assert len(set(x["id"] for x in cases))==84
 assert {x["id"] for x in cases}=={x["id"] for x in read("experiment_schedule")}
 assert len(cases)==252 and len(historical)==120 and len(pairs)==420
 cells(3,46,2,[2,2,3,84,84,0,0])
-cells(3,49,2,[manifest["elapsed_s"],1800,1])
+cells(3,49,2,[manifest["elapsed_s"],1800,1,0,"已解除，無待執行案例"])
 for n,dataset in enumerate(("20news","lsu")):
     h={}
     for j,method in enumerate(order):
