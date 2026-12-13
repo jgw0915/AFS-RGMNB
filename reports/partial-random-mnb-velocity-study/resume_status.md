@@ -16,3 +16,7 @@ Local main f36f444e8c3867c558b19a7a24e30847e76b0ed3 was eight commits ahead of f
 | Final publication | NOT_STARTED | Check final regression, report, privacy, refs and fast-forward ancestry. Push reviewed main, fetch, check CI and compare remote tree. |
 
 No numerical continuation was started. The logged 179.5554 seconds include both smoke cases and all baseline replays. The continuation removes the time cap for unfinished cases. No remaining workload is indicated. Do not change the original executed plan or rerun a case to apply this administrative change. No Dtest, Phase C or server work.
+
+## Recovery gate
+
+Stages 3–5 are COMPLETED_VERIFIED. The read-only [receipt check](../../tools/verify_velocity_receipts.py) matched all 84 cases against the frozen commit, source and partition hashes, selected classes, fixed rows, initialized positions, seeds, environment and budget. All 252 group receipts passed. Temporary re-aggregation reproduced the seven CSVs and manifest after newline normalization. The historical evidence checker also passed. There are zero pending, failed, skipped or resumed velocity cases and zero seconds of estimated training remaining. No scheduler invocation was needed. The old remote CI run 49144614376 was independently queried and had succeeded.
