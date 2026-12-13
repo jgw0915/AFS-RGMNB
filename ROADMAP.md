@@ -1,5 +1,10 @@
 # Thesis implementation roadmap
 
+## December 14
+
+- [x] Consolidate compatible histories on main and preserve unpublished Phase C work.
+- [ ] Review reduced random parameter search before any scale-up.
+
 ## Phase B execution readiness
 
 - [x] Publish the verified Phase A development branch and preserve the archived trials.

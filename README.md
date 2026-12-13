@@ -1,5 +1,9 @@
 # AFS-RGMNB
 
+## Local development
+
+Main integrates the corrected baseline, Phase A and Phase B. Phase C schedules are paused. See [recovery and branch history](reports/partial-random-mnb/repository_consolidation.md).
+
 ## Phase B bounded execution
 
 The sequential compact CPU runner retains each winning MNB and its diagnostic
