@@ -1,0 +1,124 @@
+{
+  "20news": {
+    "array_hashes": {
+      "data": "7119c8f3f91b33cd4833e77ba5a56097fbf428529a36f7075ca01e502dd275ea",
+      "groups": "085fcb79717278177dfdbec525aabe6c7e5643f35b83919a47ff8fb037cf85b5",
+      "indices": "0e717c159de45df4f41e828800d2f784a7473ec688886183486a04929e35e1be",
+      "indptr": "ce4ab79fd6439d313a68d71012e86cb10dd0f5651def60c662848c50be7633a3",
+      "labels": "77978de31b54fd469edbb6b404555861dd5d5a251d59f6c4911ad2090beb27af",
+      "rows": "4671a7d7b954a97576d57522035d4181a9174663fd763e19612887b836c23411",
+      "shape": "d2f56871b83c5d77340f9a56baf915e2f05a230f8c70302b1399ea639a7d4767",
+      "u101_0": "f646632470b5224e7af5fd0823a421d5978c1068833c8a0f1e5e23526453b401",
+      "u101_1": "4062385c2ac58f51c5a042bfc5d4c0ee98d3c5f4f042fb031e7feff4c9886b6a",
+      "u101_2": "5dc919746064c608b5ef796a749e365af5c6d034e4302a5891fc06653b157637",
+      "u102_0": "8a68e62846ad9a9ed848d3ca7c1a03ef240c9d7ba53e1815da04c5870261b336",
+      "u102_1": "a0bd5253160fb3906bcf7ca7165bd3d3d56b1ad9196f86b3e4adaf808ece834b",
+      "u102_2": "fa0a481ff758734418e7dd37868354c3558ccb32f3ebc4a20a88c7367ee18f71"
+    },
+    "classes": 20,
+    "sha256": "e3febc084fe52b838e7bda866fec8728e3b3df93840d44d0dacc97340c39f3c0",
+    "size": 2691102,
+    "sources": {
+      "source": "2f18b7b11c294dda1d716988f38a4c1184c0344c1eec73ad0f510d0a887b1528",
+      "training_index_archive": "009fb356f88efe908171957ae2bb7ad31397ae9160d0a2eab6c146bf2d37960d"
+    },
+    "units": {
+      "101": {
+        "partition": "6af9d45b2d42a5e08c6b8135c851d00d53119772c11c812bbddf0565c4340877",
+        "roles": {
+          "columns": "0a3d7b02f97d032e33b313ba43ce1a0454a949285992e51d59bd8e025d6268be",
+          "hashes": [
+            "006605dae5e09cb323cedda8cb57c6fb2412ee8f266b28be6c5ba6ff895facae",
+            "c77109f11a212696cf68afc2982ef701112d506692d815239672b658b40885ce",
+            "504f52ef6e2ea0c9282d1c46ad0b03a40ea83553a8ea3eb666a12bba7b208cd9"
+          ],
+          "rows": [
+            9034,
+            3019,
+            3009
+          ],
+          "vocabulary": 58071
+        }
+      },
+      "102": {
+        "partition": "2cb4c24f72d7be3737d1ebbc56f87c2d7250ddcb938993381c820949f0d9662e",
+        "roles": {
+          "columns": "63d0bb46dc747e2de8a3f38e4559a9a5ae1343a967854f9817cd263857497ec2",
+          "hashes": [
+            "02162f43126e810f9e983d165182f92b6cf73226df22599432b71bfbcd479e4b",
+            "79f1bcd6f2565320cdff47f65f2d97edc446805947425abd8f7febfab292253d",
+            "3279fb49ef8a7ddfafc1a443e05e7ac9803c663d774ccccd57d5ecf866d7b389"
+          ],
+          "rows": [
+            9034,
+            3019,
+            3009
+          ],
+          "vocabulary": 57718
+        }
+      }
+    }
+  },
+  "lsu": {
+    "array_hashes": {
+      "data": "e253acac7e2988ac94df56038ba11d01fae66456620379048c12e6f65c6899ef",
+      "groups": "1a7b8865ed9afcab9684b653d5a3046f672ef12c2f8316886216f49bc30e7b30",
+      "indices": "aef7a21caded288c96f3f2ce9cd32570db069c8f214e3290d77607defe9192bc",
+      "indptr": "1e0af69d760c512a6e57d22af11f4c28ef226ce277eedd5ab4d50d78b4a99a74",
+      "labels": "eb77f453dced15b8e79ef345f05c49972147ce750770793fde91ea296a14e578",
+      "rows": "c2a093dc54f7c488828e2d4442af850c2532ab42d1b736ccf23dc3ffb2ddbb68",
+      "shape": "d99840922be75bbdebe375e20517d2838081dc079b987bb91cb96fe6adf373fd",
+      "u101_0": "b0b43c392dd248aefc0c3afecd4fd56afdab0c52abb519c081c7c3ab54f06de8",
+      "u101_1": "4df46deb075db44c409f4a4916a3dd1f67810c560aa92bf51e1bf51cc472ade1",
+      "u101_2": "a7914c7921e518a700a8a6cf531db7d02cd19a06b70269acbebb455e1e24e763",
+      "u102_0": "932521c00bbdf9376990a7e6f408f17fb74134b0bfc983632f4d1bc48ec77435",
+      "u102_1": "becc2685ea2c857adfeb1e1f79cef59de469c4a8968228eef14cf2eec066ef7b",
+      "u102_2": "8bbe6822a842526ce1f8e7f996df6a00a97956de68eef6386733d9c8267406bf"
+    },
+    "classes": 169,
+    "sha256": "0937ed12f380bd7e5373f49fffd2f341b52eb9cb4eaa680149873b3726187aca",
+    "size": 6572879,
+    "sources": {
+      "metadata": "fd9c10ccf77035bb5303c955d488285b332fd5f86e71d10518d5b5bfd8e1199d",
+      "population": "e4d0f92aa80ef716a50e507bcaa3507f9f7e9c21cf163ae235461dc727d33e7e",
+      "source": "eb0ebac765daf27416b051b7600338a14768c62d94005a12c6975671f0c458a3",
+      "training_index_archive": "626488d8c64c63b0df84796f7d22454a95ce1c383767357fe8eb6a6c3107cdbb"
+    },
+    "units": {
+      "101": {
+        "partition": "face908d12a0edb83cfa2b3123783f629ae224615131cefad32a49d7d34041d0",
+        "roles": {
+          "columns": "820105078655d25c7d5c297bfa29341dc66a7ca7d19957508b1a4942312dccb9",
+          "hashes": [
+            "1d24c80120c3441f89978b64f9d31b1aa6edc6e9bc1f2c72b7a7d92df4d7767d",
+            "d4de1dd5b30a122209fbc6cc1e9ff1d5eb61e18b997c160bc15cc8f1ff641b4e",
+            "17700b5d2ee6efb12172866ffdb3a5e745db01f2fc8fde22e4afd84b8cc0e594"
+          ],
+          "rows": [
+            3493,
+            1182,
+            1054
+          ],
+          "vocabulary": 57705
+        }
+      },
+      "102": {
+        "partition": "945204048c1ea22d0cfd43ba7be88187bf62e07c61493d446adc1f646498e218",
+        "roles": {
+          "columns": "7997b754c3cc45357129d669bf6f6579a8119a0c1b75cfde5de5ce72ee79d288",
+          "hashes": [
+            "5bb6f0c18bbbb036f29efdfbb97142ccb17d2350ab74e3f81c008dfd9539091c",
+            "40121a5690bf3245c020501bc2d899f08d5265427fd29a162b78140d9c0e07b3",
+            "5eb0ae14c8fc3fa4d15e06666d2a84203624b865b19a8c45df05f7431c30ba6b"
+          ],
+          "rows": [
+            3493,
+            1182,
+            1054
+          ],
+          "vocabulary": 57779
+        }
+      }
+    }
+  }
+}

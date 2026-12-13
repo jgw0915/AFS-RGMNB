@@ -1,0 +1,19 @@
+{
+  "inputs": {
+    "20news": "data/raw/phase-c/20news.npz",
+    "lsu": "data/raw/phase-c/lsu.npz"
+  },
+  "output": "outputs/phase-c-progressive",
+  "scratch": "outputs/phase-c-scratch",
+  "workers": 1,
+  "threads": 1,
+  "max_memory_mib": 3072,
+  "min_free_mib": 1024,
+  "min_disk_mib": 1024,
+  "max_seconds": null,
+  "bag_reference": {
+    "m": 512,
+    "G": 10
+  },
+  "fit_diagnostics": true
+}

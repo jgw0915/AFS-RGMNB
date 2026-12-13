@@ -17,6 +17,8 @@
 !/data/extracted/.gitkeep
 /datasets/
 /outputs/
+/configs/deployment/*.local.json
+/wheelhouse/
 /results/
 /validation/
 /inspection_*/
