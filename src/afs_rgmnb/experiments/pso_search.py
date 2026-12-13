@@ -21,7 +21,7 @@ class GroupModelSearch:
 
 
 def optimize_selected_subspaces(X_search, y_search, *, classes, selected_subspaces,
-                                n_features_in: int, config, seed: int, diagnostics=False) -> GroupModelSearch:
+                                n_features_in: int, config, seed: int, diagnostics=False, alpha=1.) -> GroupModelSearch:
     """One fresh swarm per selected subspace, in group order, using search only.
 
     Child seeds come from SeedSequence(seed).spawn(G); each swarm initializes
@@ -45,6 +45,7 @@ def optimize_selected_subspaces(X_search, y_search, *, classes, selected_subspac
         start = time.perf_counter()
         results.append(optimize_mnb(X_search, y_search, classes=classes, feature_indices=indices,
                                    n_features_in=n_features_in, config=config, seed=child_seed,
+                                   **({"alpha": alpha} if config.method_variant == "partial_random" else {}),
                                    **({"diagnostics": True} if diagnostics else {})))
         elapsed.append(time.perf_counter() - start)
     return GroupModelSearch(tuple(results), seeds, tuple(elapsed))
@@ -67,12 +68,13 @@ def run_pso_pipeline(X, y, *, pre_config: PrePSOConfig, pso_config, pso_seed: in
                                         classes=selection.classes,
                                         selected_subspaces=selection.selected_subspaces,
                                         n_features_in=partitions.X_search.shape[1],
-                                        config=pso_config, seed=pso_seed)
+                                        config=pso_config, seed=pso_seed, alpha=pre_config.alpha)
     group_reports = []
     for index, result in enumerate(search.results):
         params = result.model.parameters_
         group_reports.append({"group_index": index, "seed": search.seeds[index],
-                              "particle_dimensions": len(params.classes) * (1 + len(params.feature_indices)),
+                              "particle_dimensions": result.positions.shape[1],
+                              "layout": result.layout.metadata() if result.layout else None,
                               "initial_best_search_accuracy": result.history[0].best_fitness,
                               "best_search_accuracy": result.best_fitness,
                               "stop_reason": result.stop_reason,
@@ -106,6 +108,7 @@ def save_pso_pipeline(output: Path, result, *, sample_ids, sample_labels) -> Non
     for index, pso in enumerate(search.results):
         params = pso.model.parameters_
         np.savez_compressed(output / f'group_{index:02d}_best_parameters.npz',
+                            **({"partial_layout": json.dumps(pso.layout.metadata())} if pso.layout else {}),
                             classes=params.classes, feature_indices=params.feature_indices,
                             class_prior=params.class_prior, feature_prob=params.feature_prob,
                             n_features_in=params.n_features_in)

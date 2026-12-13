@@ -1,6 +1,6 @@
 """Subspace MNB from active Chapter 3 equations (3.7) and (3.8).
 
-Only Dfit estimates parameters. Conditional probabilities are normalized over
+Candidate fitting uses Dfit. Partial search estimates fixed rows separately. Conditional probabilities are normalized over
 the selected columns, never over the original feature universe. The scoring
 function also accepts explicitly supplied valid parameters for later model
 search integration; no random generation or PSO is implemented here.

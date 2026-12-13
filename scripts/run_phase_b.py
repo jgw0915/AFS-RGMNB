@@ -93,7 +93,7 @@ def estimate(name, adaptive, pso, controls):
     return estimate_bytes(classes=classes, features=adaptive.subspace_size, particles=pso.n_particles,
                           groups=adaptive.n_groups, search_rows=rows, source_bytes=source,
                           controls=controls, feature_rounds=adaptive.tmax,
-                          candidates=adaptive.candidates_per_group)
+                          candidates=adaptive.candidates_per_group, method_variant=pso.method_variant)
 
 
 def prepare(name, settings, mode, unit, *, pool=None, data_root=ROOT):

@@ -15,11 +15,11 @@ from ..methods.adaptive_sampling import update_probabilities
 from ..methods.adaptive_search import search_subspaces
 from ..methods.ensemble import VotingEnsemble
 from ..methods.mnb import SubspaceMNB, class_statistics
+from ..methods.partial_random import PartialScorer
 from ..methods.pso import _search_fitness
 from ..methods.random_generation import (
     generate_parameters,
     parameters_to_position,
-    position_to_parameters,
 )
 from .pso_search import optimize_selected_subspaces
 
@@ -164,11 +164,7 @@ def swarm_metrics(result, data):
     history = result.history
     initial = diag.initial_positions
     best = initial[history[0].best_particle_index]
-    initial_model = SubspaceMNB.from_parameters(
-        position_to_parameters(
-            best, model.classes_, model.feature_indices_, model.n_features_in_
-        )
-    )
+    initial_model = SubspaceMNB.from_parameters(result.decode(best))
     initial_metrics = classification(
         data.y_search, initial_model.predict(data.X_search), model.classes_
     )
@@ -225,19 +221,21 @@ def random_budget_control(data, result, *, compact_initial=False):
     best_accuracy = first.best_fitness
     rng = np.random.default_rng(np.random.SeedSequence([result.seeds["pso"], 117]))
     X = data.X_search[:, model.feature_indices_]
+    layout = result.layout
+    scorer = PartialScorer(layout, X, prepared=bool(trace.cache_bytes)) if layout else None
     for _ in range(result.fitness_evaluation_count - initial_count):
-        params = generate_parameters(
-            model.classes_, model.feature_indices_, model.n_features_in_, rng=rng
-        )
-        position = parameters_to_position(params)
-        fitness = _search_fitness(position, X, data.y_search, classes=model.classes_)
+        if layout:
+            position = layout.draw(rng)
+            fitness = float(np.mean(scorer.predict(position) == data.y_search))
+        else:
+            params = generate_parameters(
+                model.classes_, model.feature_indices_, model.n_features_in_, rng=rng
+            )
+            position = parameters_to_position(params)
+            fitness = _search_fitness(position, X, data.y_search, classes=model.classes_)
         if fitness > best_accuracy:
             best, best_accuracy = position, fitness
-    return SubspaceMNB.from_parameters(
-        position_to_parameters(
-            best, model.classes_, model.feature_indices_, model.n_features_in_
-        )
-    )
+    return SubspaceMNB.from_parameters(result.decode(best))
 
 
 def prefix_votes(models, data, sizes):
@@ -277,6 +275,7 @@ def compare_models(
         selected_subspaces=selected.selected_subspaces,
         n_features_in=data.X_fit.shape[1],
         config=pso,
+        alpha=adaptive.alpha,
         seed=pso_seed,
         diagnostics=True,
     )

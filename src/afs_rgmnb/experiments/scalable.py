@@ -12,6 +12,7 @@ from .diagnostics import SearchData, random_budget_control
 from ..methods.adaptive_search import search_subspaces
 from ..methods.ensemble import VotingEnsemble
 from ..methods.mnb import SubspaceMNB
+from ..methods.partial_random import PartialLayout
 from ..methods.pso import optimize_mnb
 from ..methods.random_generation import parameters_to_position, position_to_parameters
 from ..methods.random_subspace import sample_subspace, sample_subspace_race
@@ -69,21 +70,32 @@ def _model_position(model):
     return np.concatenate((model.class_prior_, model.feature_prob_.ravel())).tolist()
 
 
-def compact_swarm(data, classes, features, pso, seed, *, controls, prepared=True):
+def swarm_contract(classes, features, pso, seed, alpha, layout):
+    return dict(method_variant=pso.method_variant, settings=asdict(pso), alpha=alpha,
+                initialization_seed=seed, pso_seed=seed, random_control_stream=[seed, 117],
+                classes=np.asarray(classes).tolist(), features=np.asarray(features).tolist(),
+                selection_stream=[seed, 271] if layout else None,
+                partial=layout.metadata() if layout else None)
+
+
+def compact_swarm(data, classes, features, pso, seed, *, controls, prepared=True, alpha=1.):
     start = perf_counter()
     dim = data.X_fit.shape[1]
     result = optimize_mnb(data.X_search, data.y_search, classes=classes, feature_indices=features,
                           n_features_in=dim, config=pso, seed=seed, compact=True,
-                          prepared_fitness=prepared, keep_initial_population=False)
+                          prepared_fitness=prepared, keep_initial_population=False, alpha=alpha)
     elapsed = perf_counter() - start
     trace = result.diagnostics
-    initial = trace.initial_positions[0]
+    initial = parameters_to_position(result.decode(trace.initial_positions[0])) if controls else None
+    contract = swarm_contract(classes, features, pso, seed, alpha, result.layout)
     # The control only needs the best of the shared initial draws and its score.
     # Adapt the legacy control with its original population size and seed.
     control_start = perf_counter()
     random = random_budget_control(data, result, compact_initial=True) if controls else None
     control_seconds = perf_counter() - control_start if controls else 0.
-    return dict(model=_model_position(result.model), initial=initial.tolist() if controls else None,
+    return dict(contract=contract, initial_sha=trace.initial_sha, cache_bytes=trace.cache_bytes,
+                dimension=result.positions.shape[1], model=_model_position(result.model),
+                initial=initial.tolist() if controls else None,
                 random=None if random is None else _model_position(random), seed=seed,
                 stop=result.stop_reason, evaluations=result.fitness_evaluation_count,
                 control_additional_evaluations=(result.fitness_evaluation_count-pso.n_particles
@@ -103,16 +115,22 @@ def fit_compact(data, adaptive, pso, search_seed, pso_seed, checkpoints, *,
                 seeds=None):
     """Checkpoint after each adaptive round and ordered, independent PSO member."""
     timing = {}
+    options = dict(adaptive=asdict(adaptive), pso=asdict(pso), search_seed=search_seed,
+                   pso_seed=pso_seed, prepared=prepared, sampler=sampler, controls=controls,
+                   seeds=None if seeds is None else list(seeds))
+    previous = checkpoints.read("features")
+    if previous is not None and previous.get("contract") != options:
+        raise ValueError("Feature checkpoint configuration mismatch")
 
     def save_round(state):
-        checkpoints.write("features", state)
+        checkpoints.write("features", dict(state, contract=options))
         guard()
 
     selected = search_subspaces(
         data.X_fit, data.y_fit, data.X_search, data.y_search, config=adaptive,
         rng=np.random.default_rng(search_seed), compact=True,
         sampler={"reference":sample_subspace, "race":sample_subspace_race}[sampler],
-        resume=checkpoints.read("features"), on_round=save_round, timings=timing)
+        resume=previous, on_round=save_round, timings=timing)
     ensemble_models, initial_models, random_models, summaries = [], [], [], []
     seeds = seed_children(pso_seed, adaptive.n_groups) if seeds is None else seeds
     for group, (features, seed) in enumerate(zip(selected.selected_subspaces, seeds, strict=True)):
@@ -121,8 +139,23 @@ def fit_compact(data, adaptive, pso, search_seed, pso_seed, checkpoints, *,
         if swarm is None:
             guard()
             swarm = compact_swarm(data, selected.classes, features, pso, seed,
-                                  controls=controls, prepared=prepared)
+                                  controls=controls, prepared=prepared, alpha=adaptive.alpha)
             checkpoints.write(key, swarm)
+        else:
+            layout = None
+            if pso.method_variant == "partial_random":
+                layout = PartialLayout.estimate(data.X_search[:, features], data.y_search,
+                                                selected.classes, features, data.X_fit.shape[1],
+                                                seed, adaptive.alpha)
+            expected = swarm_contract(selected.classes, features, pso, seed, adaptive.alpha, layout)
+            if swarm.get("contract") != expected:
+                raise ValueError("Checkpoint swarm layout or method mismatch")
+            for field in ("model", "initial", "random"):
+                if (swarm[field] is not None) != (controls or field == "model"):
+                    raise ValueError("Checkpoint control mismatch")
+                if layout and swarm[field] is not None:
+                    layout.encode(position_to_parameters(swarm[field], selected.classes,
+                                                        features, data.X_fit.shape[1]))
         if swarm["seed"] != seed:
             raise ValueError("Checkpoint swarm seed mismatch")
         for field, models in (("model", ensemble_models), ("initial", initial_models),
@@ -133,6 +166,6 @@ def fit_compact(data, adaptive, pso, search_seed, pso_seed, checkpoints, *,
                     position, selected.classes, features, data.X_fit.shape[1])))
         summaries.append(swarm)
     start = perf_counter()
-    ensemble = VotingEnsemble(ensemble_models)
+    ensemble = VotingEnsemble(ensemble_models, layouts=[s["contract"]["partial"] for s in summaries])
     timing["ensemble_construction"] = perf_counter() - start
     return ensemble, selected, initial_models, random_models, summaries, timing

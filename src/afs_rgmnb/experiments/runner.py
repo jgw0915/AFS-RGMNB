@@ -24,10 +24,12 @@ def fit_ensemble(X_fit, y_fit, X_search, y_search, *, adaptive, pso, search_seed
     search_end = perf_counter()
     swarms = optimize_selected_subspaces(X_search, y_search, classes=selected.classes,
                                          selected_subspaces=selected.selected_subspaces,
-                                         n_features_in=X_fit.shape[1], config=pso, seed=pso_seed,
+                                         n_features_in=X_fit.shape[1], config=pso, seed=pso_seed, alpha=adaptive.alpha,
                                          **({"diagnostics": True} if diagnostics else {}))
     pso_end = perf_counter()
-    ensemble = VotingEnsemble(result.model for result in swarms.results)
+    metadata = ({"layouts": [r.layout.metadata() for r in swarms.results]}
+                if pso.method_variant == "partial_random" else {})
+    ensemble = VotingEnsemble((result.model for result in swarms.results), **metadata)
     end = perf_counter()
     timings = {"feature_search": search_end - start, "random_generation_and_pso": pso_end - search_end,
                "ensemble_construction": end - pso_end, "model_building": end - start}
@@ -75,7 +77,8 @@ def evaluate_fold(X, y, split, *, adaptive, pso, seed, fold_index, source_featur
         "candidate_evaluations": sum(len(g["accuracies"]) for h in selected.history for g in h["groups"]),
         "final_source_feature_ids": [mapped.source_feature_ids[s].tolist() for s in selected.selected_subspaces],
         "independent_searches": len(swarms.results),
-        "pso": [{"seed": child, "stop": r.stop_reason, "fitness_evaluations": r.fitness_evaluation_count,
+        "method_variant": pso.method_variant,
+        "pso": [{"seed": child, "layout": r.layout.metadata() if r.layout else None, "stop": r.stop_reason, "fitness_evaluations": r.fitness_evaluation_count,
                  "best_search_accuracy": r.best_fitness, "seconds": elapsed,
                  "history": [asdict(step) for step in r.history]}
                 for child, r, elapsed in zip(swarms.seeds, swarms.results, swarms.elapsed_seconds)],

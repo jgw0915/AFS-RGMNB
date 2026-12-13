@@ -5,7 +5,6 @@ import numpy as np
 
 from ..methods.ensemble import VotingEnsemble
 from ..methods.mnb import SubspaceMNB, class_statistics
-from ..methods.random_generation import position_to_parameters
 from .diagnostics import SearchData, classification, random_budget_control
 
 
@@ -44,8 +43,8 @@ def evaluate_controls(mapped, labels, split, alpha, ensemble, swarms, predicted,
         indices = model.feature_indices_
         fitted.append(SubspaceMNB.from_statistics(stats, indices, alpha=alpha))
         first = result.history[0].best_particle_index
-        initial.append(SubspaceMNB.from_parameters(position_to_parameters(
-            result.diagnostics.initial_positions[first], classes, indices, stats.n_features)))
+        initial.append(SubspaceMNB.from_parameters(result.decode(
+            result.diagnostics.initial_positions[first])))
     metrics = {
         "majority": _metrics(y, np.full(len(y), classes[np.argmax(stats.class_counts)]), classes),
         "full_mnb": _metrics(y, full.predict(X), classes),

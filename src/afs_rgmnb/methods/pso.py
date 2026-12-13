@@ -1,13 +1,14 @@
 """Chapter 3 (3.14)-(3.19) PSO on a fixed MNB feature subspace.
 
 Fitness uses Dsearch accuracy only. Positions store all class priors first,
-then row-major class-conditional probabilities. The position map is addition
+then all rows (total_random) or two rows (partial_random). The position map is addition
 followed by strict (0, 1) validation and whole-particle redraw; this is the
 supporting clarification recorded in methodology open question Q07, rather
 than an additional equation claimed to appear in the active chapter.
 """
 from __future__ import annotations
 
+from hashlib import sha256
 from dataclasses import dataclass, field
 from time import perf_counter
 
@@ -17,6 +18,7 @@ from .mnb import (
     MNBParameters, SubspaceMNB, _classes_and_encoding, _counts, _indices,
     class_log_scores,
 )
+from .partial_random import PartialLayout, PartialScorer
 from .random_generation import (
     generate_parameters, normalize_position, parameters_to_position,
     position_to_parameters,
@@ -47,8 +49,11 @@ class PSOConfig:
     c1: float
     c2: float
     vmax: float
+    method_variant: str = "total_random"
 
     def __post_init__(self):
+        if self.method_variant not in ("total_random", "partial_random"):
+            raise ValueError("Unknown method_variant")
         for name in ("n_particles", "max_iterations"):
             value = getattr(self, name)
             if (isinstance(value, (bool, np.bool_))
@@ -86,6 +91,8 @@ class SwarmDiagnostics:
     steps: list[dict] = field(default_factory=list)
     compact: bool = False
     seconds: dict = field(default_factory=dict)
+    initial_sha: str = ""
+    cache_bytes: int = 0
 
 
 @dataclass(frozen=True)
@@ -105,6 +112,13 @@ class PSOResult:
     seeds: dict[str, int]
     config: PSOConfig
     diagnostics: SwarmDiagnostics | None = None
+    layout: PartialLayout | None = None
+
+    def decode(self, position):
+        if self.layout is not None:
+            return self.layout.decode(position)
+        return position_to_parameters(position, self.model.classes_, self.model.feature_indices_,
+                                      self.model.n_features_in_)
 
     @property
     def iterations(self) -> int:
@@ -116,7 +130,9 @@ class PSOResult:
                 "whole_particles_reinitialized": self.particle_reset_count}
 
 
-def _initialize_particle(classes, feature_indices, n_features_in, *, config, rng):
+def _initialize_particle(classes, feature_indices, n_features_in, *, config, rng, layout=None):
+    if layout is not None:
+        return layout.draw(rng), rng.uniform(-config.vmax, config.vmax, size=layout.dimension)
     parameters = generate_parameters(classes, feature_indices, n_features_in, rng=rng)
     position = parameters_to_position(parameters)
     velocity = rng.uniform(-config.vmax, config.vmax, size=position.size)
@@ -133,7 +149,7 @@ def _velocity_candidate(positions, velocities, personal_best, global_best, *,
 
 
 def _move_swarm(positions, velocities, personal_best, global_best, *, classes,
-                feature_indices, n_features_in, config, rng, trace=None):
+                feature_indices, n_features_in, config, rng, trace=None, layout=None):
     """Move the complete population using the same old historical bests.
 
     Speed repair redraws only out-of-range coordinates. Position repair
@@ -176,14 +192,17 @@ def _move_swarm(positions, velocities, personal_best, global_best, *, classes,
         if np.any(~np.isfinite(trial) | (trial <= 0) | (trial >= 1)):
             start = perf_counter() if compact else 0.
             next_positions[particle], next_velocities[particle] = _initialize_particle(
-                classes, feature_indices, n_features_in, config=config, rng=rng)
+                classes, feature_indices, n_features_in, config=config, rng=rng,
+                **({"layout": layout} if layout is not None else {}))
             particle_reset_count += 1
             if compact:
                 reset_indices.append(particle)
                 trace.seconds["reset"] = trace.seconds.get("reset", 0.) + perf_counter() - start
         else:
             start = perf_counter() if compact else 0.
-            next_positions[particle] = normalize_position(trial, len(classes), len(feature_indices))
+            next_positions[particle] = (
+                normalize_position(trial, len(classes), len(feature_indices))
+                if layout is None else layout.normalize(trial))
             if compact:
                 trace.seconds["normalization"] = trace.seconds.get("normalization", 0.) + perf_counter() - start
             if trace is not None:
@@ -227,11 +246,11 @@ def _positions_identical(positions) -> bool:
 def optimize_mnb(X_search, y_search, *, classes, feature_indices, n_features_in,
                  config: PSOConfig, seed: int, diagnostics: bool = False,
                  compact: bool = False, prepared_fitness: bool = False,
-                 keep_initial_population: bool = True) -> PSOResult:
+                 keep_initial_population: bool = True, alpha: float = 1.0) -> PSOResult:
     """Search one selected subspace and return its historical-best MNB model.
 
     All classes must be represented in search data. No Dfit or Dtest argument
-    is accepted, no parameters are estimated from counts, and only accuracy
+    is accepted, only partial_random estimates fixed rows, and only accuracy
     determines personal/global bests. A single seeded Generator supplies the
     sequential initialization, rho, and boundary-redraw draws. Each iteration
     draws the population's Np pairs of scalar rhos before boundary handling.
@@ -258,22 +277,34 @@ def optimize_mnb(X_search, y_search, *, classes, feature_indices, n_features_in,
     indices = _indices(feature_indices, int(n_features_in))
     X_selected = X[:, indices].tocsr()
     del X  # Full sample matrices are not retained in the search result.
-    if prepared_fitness:
+    layout = scorer = None
+    fixed_seconds = cache_seconds = 0.
+    if config.method_variant == "partial_random":
+        started = perf_counter()
+        layout = PartialLayout.estimate(X_selected, truth, classes, indices, n_features_in, seed, alpha)
+        estimated = perf_counter()
+        scorer = PartialScorer(layout, X_selected, prepared_fitness)
+        fixed_seconds = estimated - started
+        cache_seconds = perf_counter() - estimated
+    elif prepared_fitness:
         X_selected = _counts(X_selected)
 
     def evaluate(population):
+        if scorer is not None:
+            return np.asarray([np.mean(scorer.predict(z) == truth) for z in population])
         if prepared_fitness:
             return np.asarray([np.count_nonzero(_prepared_predict(z, X_selected, classes) == truth)
                                / len(truth) for z in population])
         return np.asarray([_search_fitness(z, X_selected, truth, classes=classes) for z in population])
     rng = np.random.default_rng(seed)
-    dimension = len(classes) * (1 + len(indices))
+    dimension = layout.dimension if layout else len(classes) * (1 + len(indices))
+    extra = {"layout": layout} if layout else {}
     positions = np.empty((config.n_particles, dimension), dtype=np.float64)
     velocities = np.empty_like(positions)
     begin = perf_counter()
     for particle in range(config.n_particles):
         positions[particle], velocities[particle] = _initialize_particle(
-            classes, indices, int(n_features_in), config=config, rng=rng)
+            classes, indices, int(n_features_in), config=config, rng=rng, **extra)
     initialized = perf_counter()
     fitness = evaluate(positions)
     personal_best = positions.copy()
@@ -281,7 +312,10 @@ def optimize_mnb(X_search, y_search, *, classes, feature_indices, n_features_in,
                               positions[[int(np.argmax(fitness))]], compact=compact)
              if diagnostics or compact else None)
     if compact:
-        trace.seconds.update(initialization=initialized - begin, fitness=perf_counter() - initialized)
+        trace.seconds.update(initialization=initialized - begin, fitness=perf_counter() - initialized,
+                             fixed_estimation=fixed_seconds, cache_setup=cache_seconds)
+        trace.initial_sha = sha256(positions).hexdigest()
+        trace.cache_bytes = scorer.cache.nbytes if scorer and prepared_fitness else 0
     origins = np.full(config.n_particles, "initial", dtype="<U8") if compact else None
     personal_best_scores = fitness.copy()
     evaluations = config.n_particles
@@ -299,6 +333,7 @@ def optimize_mnb(X_search, y_search, *, classes, feature_indices, n_features_in,
         return entry
 
     entry = record(0, 0, 0)
+    updates_start = perf_counter()
     for iteration in range(1, config.max_iterations + 1):
         if entry.positions_identical:
             break
@@ -308,7 +343,7 @@ def optimize_mnb(X_search, y_search, *, classes, feature_indices, n_features_in,
         positions, velocities, redraws, resets = _move_swarm(
             positions, velocities, personal_best, global_best, classes=classes,
             feature_indices=indices, n_features_in=int(n_features_in), config=config, rng=rng,
-            **({"trace": trace} if trace is not None else {}))
+            **extra, **({"trace": trace} if trace is not None else {}))
         start = perf_counter()
         fitness = evaluate(positions)
         if compact:
@@ -327,16 +362,23 @@ def optimize_mnb(X_search, y_search, *, classes, feature_indices, n_features_in,
             reset[step.pop("reset_indices")] = True
             origins[improved & reset] = "reset"
             origins[improved & ~reset] = "accepted"
-            step.update(winner=str(origins[entry.best_particle_index]),
+            step.update(best_reset=float(fitness[reset].max()) if reset.any() else None,
+                        best_accepted=float(fitness[~reset].max()) if (~reset).any() else None,
+                        gbest_accepted=bool(entry.best_fitness > previous_best
+                                            and not reset[entry.best_particle_index]),
+                        winner=str(origins[entry.best_particle_index]),
                         pbest_reset=int(np.sum(improved & reset)),
                         pbest_accepted=int(np.sum(improved & ~reset)),
                         global_improved=entry.best_fitness > previous_best)
 
-    best_parameters = position_to_parameters(
-        personal_best[entry.best_particle_index], classes, indices, int(n_features_in))
+    if compact:
+        trace.seconds["updates"] = perf_counter() - updates_start
+    best = personal_best[entry.best_particle_index]
+    best_parameters = (layout.decode(best) if layout else
+                       position_to_parameters(best, classes, indices, int(n_features_in)))
     return PSOResult(
         SubspaceMNB.from_parameters(best_parameters), entry.best_fitness, tuple(history),
         positions, velocities, personal_best, personal_best_scores, fitness,
         "positions_identical" if entry.positions_identical else "max_iterations",
         evaluations, total_velocity_redraws, total_particle_resets,
-        {"pso": int(seed)}, config, trace)
+        {"pso": int(seed)}, config, trace, layout)

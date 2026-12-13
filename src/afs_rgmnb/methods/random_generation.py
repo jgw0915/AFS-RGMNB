@@ -26,20 +26,20 @@ def _layout(classes, feature_indices, n_features_in):
     return classes.copy(), _indices(feature_indices, n_features_in), n_features_in
 
 
-def _positive_position(position, n_classes: int, subspace_size: int) -> np.ndarray:
+def _positive_position(position, n_classes: int, subspace_size: int, rows=None) -> np.ndarray:
     if not np.isrealobj(position):
         raise ValueError("Position coordinates must be real")
     try:
         result = np.asarray(position, dtype=np.float64)
     except (TypeError, ValueError, OverflowError) as exc:
         raise ValueError("Position coordinates must be finite positive numbers") from exc
-    if (result.shape != (n_classes * (1 + subspace_size),)
+    if (result.shape != (n_classes + (n_classes if rows is None else rows) * subspace_size,)
             or not np.all(np.isfinite(result)) or np.any(result <= 0)):
         raise ValueError("Position must be flat, correctly sized, finite and strictly positive")
     return result.copy()
 
 
-def normalize_position(position, n_classes: int, subspace_size: int) -> np.ndarray:
+def normalize_position(position, n_classes: int, subspace_size: int, *, rows=None) -> np.ndarray:
     """Normalize positive coordinates by prior and per-class conditional blocks.
 
     Range checks for a PSO proposed position precede this operation in the
@@ -48,9 +48,10 @@ def normalize_position(position, n_classes: int, subspace_size: int) -> np.ndarr
     """
     n_classes = _dimension(n_classes, "n_classes")
     subspace_size = _dimension(subspace_size, "subspace_size")
-    result = _positive_position(position, n_classes, subspace_size)
+    rows = n_classes if rows is None else _dimension(rows, "rows")
+    result = _positive_position(position, n_classes, subspace_size, rows)
     prior = result[:n_classes]
-    conditional = result[n_classes:].reshape(n_classes, subspace_size)
+    conditional = result[n_classes:].reshape(rows, subspace_size)
     with np.errstate(over="ignore", invalid="ignore", divide="ignore", under="ignore"):
         prior /= prior.sum()
         conditional /= conditional.sum(axis=1, keepdims=True)
