@@ -96,7 +96,7 @@ def estimate(name, adaptive, pso, controls):
                           candidates=adaptive.candidates_per_group, method_variant=pso.method_variant)
 
 
-def prepare(name, settings, mode, unit, *, pool=None, data_root=ROOT):
+def prepare(name, settings, mode, unit, *, pool=None, data_root=ROOT, return_columns=False):
     start = perf_counter()
     if pool is not None:
         X, y, groups, source_rows = load_pool(name, settings, pool, data_root)
@@ -133,7 +133,9 @@ def prepare(name, settings, mode, unit, *, pool=None, data_root=ROOT):
         role_identity.update(pool=pool["fold"], groups=[len(set(groups[idx])) for idx in roles],
                              classes=len(np.unique(labels[0])))
     seconds = dict(load_and_extract=loaded-start, split_and_matrix=perf_counter()-loaded)
-    return SearchData(matrices[0], labels[0], matrices[1], labels[1]), matrices[2], labels[2], role_identity, seconds
+    result = (SearchData(matrices[0], labels[0], matrices[1], labels[1]),
+              matrices[2], labels[2], role_identity, seconds)
+    return (*result, columns) if return_columns else result
 
 
 def run_unit(name, settings, identity, unit, directory, *, deadline, limits):

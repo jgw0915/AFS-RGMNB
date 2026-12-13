@@ -1,0 +1,34 @@
+{
+  "variants": [
+    "total_random",
+    "partial_random"
+  ],
+  "units": [
+    101,
+    102
+  ],
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "feature_seed": 42,
+  "sampler": "reference",
+  "fitness": "prepared",
+  "minutes": 30,
+  "limit_mib": 3072,
+  "phase_a_sha256": {
+    "AB_20news_101_42_50_5_1e-05.json": "504e750b2fd375c2c3714a33db392f81efaf6ce0045a4db30a6a1ea66e2b8b5e",
+    "AB_20news_101_43_50_5_1e-05.json": "74df7f9e776cb85d51c91c2485ad850fa042a7ccca8da123a0146b961730c898",
+    "AB_20news_101_44_50_5_1e-05.json": "bdc4fd2b7392a65d6d385b3b0c92b272cca1a677e54ed57f1a0ae826710e18be",
+    "AB_20news_102_42_50_5_1e-05.json": "f7e635cf205d1478113aa960c8caaaa3bc006e84458684a6bdf62a1e534b29dd",
+    "AB_20news_102_43_50_5_1e-05.json": "a28e25dd381c00c0f725ff4ca70e18a63c0756969ffccf15b2d29d1afcce2f8a",
+    "AB_20news_102_44_50_5_1e-05.json": "a068c35abf2dae3d2165e901e0be09a1e1973881a7c1e3e2f669d2e38ccb13a7",
+    "AB_lsu_101_42_50_5_1e-05.json": "e7be4ed89f765c602f6a2c44d225dd010b75f6fbde840d58a8883b1516b0a49e",
+    "AB_lsu_101_43_50_5_1e-05.json": "3dea677b1879a5920ac8631b9573b017581c9e98307c235c357468d0bbf48d3f",
+    "AB_lsu_101_44_50_5_1e-05.json": "9aa0bb55e0e55092d1f7da90dfc176d97dd6a8ee7d42b0315ead5609f3d82c28",
+    "AB_lsu_102_42_50_5_1e-05.json": "b3645266026382d7b268b751d092ce27862ab1a038b8c3ae1227fa2c48ef59f4",
+    "AB_lsu_102_43_50_5_1e-05.json": "4506cd2874eb2cc60e858caf209366c30b6a72c2aabeff274be43740b433aff4",
+    "AB_lsu_102_44_50_5_1e-05.json": "c80fe7f3f1dfcf721e98c60f79caf543c20954de53523622c9e0063618f24ec3"
+  }
+}
