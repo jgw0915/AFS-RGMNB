@@ -1,0 +1,19 @@
+# Implementation verification
+
+The baseline had 152 passing tests. The final local `python -m unittest discover -s tests -v` ran 162 tests in 52.000 s, all passing, including 10 independent original-equation fixtures, 8 Partial Random fixtures and 2 panel resource-path tests. The targeted independent original suite passed separately. The thesis checker returned sources_match=true at 059f00b and git diff --check passed. Python 3.12.7, NumPy 2.4.3, SciPy 1.17.1, scikit-learn 1.9.0 and psutil 7.2.2. No new remote CI run.
+
+An intermediate regression caught an extra alpha keyword in the traced Total optimizer call. Passing the extra setting only where needed restored the previous call contract. The seven revised-workflow tests passed before full discovery. Neither the reference tests nor the thesis fingerprints were relaxed.
+
+## Checkable fixtures
+
+* [Layout tests](../../tests/test_partial_random.py) use class order (81, −3, 14, 2), columns (2,0), and exclude a count of 999. Aggregated search counts are (1,5), (0,0), (6,1), (2,3). With α=1 the expected rows are (2,6)/8, (1,1)/2, (7,2)/9 and (3,4)/7. The test covers 16 seeds. The second end-to-end fixture swaps Dfit columns, uses α=2 and changes held-out counts by a factor of 100. Saved members, ordered pairs, priors and fixed rows remain identical.
+* The four-class position has eight entries, with independent open uniforms normalized in blocks of 4, 2, 2. Round trips, invalid positions, one/two classes, exact tie order and dynamic priors for every class are checked. One forced move produces exactly one velocity redraw and one reset. Another move stays valid and renormalizes its priors.
+* Prepared fitness stores 8×2 float64 fixed scores (128 bytes). Forty draws have bitwise-equal scores to full MNB, hence identical predictions. A 19-particle, five-update reference and compact comparison matches positions, velocities, personal histories at termination, current fitness, counter sequences and historical-best scores. An independent enumeration reproduces the 19 shared + 95 fresh control winner. One particle converges immediately. The full-model decoder validates every returned model.
+* A deliberately interrupted three-member run recovers the same conditionals as continuous reference scoring. Rewritten checksummed pair or fixed-row metadata and cross-method reuse fail. Phase B boundary and identity tests remain active. The partial cache is scoped to one active scorer. The independent arm builds its own cache from the same fixed rows after PSO scoring is released. Reported bytes are one live cache.
+* [Panel tests](../../tests/test_partial_panel.py) compare CSR data, row offsets and column indices across 128-row batches. The fitted full-vocabulary diagnostic matches standard MNB metrics on 19 classes crossing a 16-class block. These synthetic tests establish numerical behavior on the fixtures. See [case status](case_status.csv) for real-data execution.
+
+## Recovery and resource evidence
+
+Pre-consolidation outputs comprised 30,726 files with unchanged sizes and nanosecond modification times on recheck. The 324 privately copied files matched original content allowing Git line-ending conversion after checkout. No pre-existing model files were overwritten. Existing Phase C folders have 36 replication unit receipts and one pilot unit receipt. Those counts alone do not certify a complete study.
+
+The private recovery directory holds the baseline and final test logs. The package default remains total_random. The revised algorithm uses the existing feature, update and voting paths. The dedicated class stream never consumes uniforms from the historical optimizer. Prepared scores refresh every prior and maximize in the full class order. Checkpoints store model probabilities and a nested contract including pair, ordered features, fixed hash, class labels, seeds, smoothing and settings, inside the checksummed data/partition/environment identity.
