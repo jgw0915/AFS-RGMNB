@@ -1,8 +1,17 @@
 # AFS-RGMNB
 
+## Velocity study completed on main
+
+All 84 paired development cases are verified. V06 improved mean validation accuracy over V00 on both datasets. Its advantage over independent search varied by dataset. V05 regenerated every proposed move. No final velocity setting has been selected.
+
+- [Study entry](reports/partial-random-mnb-velocity-study/README.md), [independent audit](reports/partial-random-mnb/independent_audit.md), [math](reports/partial-random-mnb-velocity-study/mathematical_specification.md) and [protocol](reports/partial-random-mnb-velocity-study/experimental_protocol.md)
+- [Numerical results](reports/partial-random-mnb-velocity-study/experiment_results.csv), [paired comparisons](reports/partial-random-mnb-velocity-study/paired_comparisons.csv), [observations](reports/partial-random-mnb-velocity-study/research_observations.md) and [limitations](reports/partial-random-mnb-velocity-study/limitations_and_next_steps.md)
+- [Professor workbook](reports/partial-random-mnb-velocity-study/AFS-RGMNB_部分參數隨機生成與PSO速度限制實驗報告.xlsx), [reproduction guide](reports/partial-random-mnb-velocity-study/reproduction_guide.md) and [evidence index](reports/partial-random-mnb-velocity-study/evidence_index.md)
+- [Total Random v1.0](https://github.com/jgw0915/AFS-RGMNB/tree/total-random-mnb-v1.0) and [Partial Random v1.0](https://github.com/jgw0915/AFS-RGMNB/tree/partial-random-mnb-v1.0)
+
 ## Two method versions on main
 
-[Method history](docs/methodology/method_version_history.md) ? [Two-class specification](docs/methodology/partial_random_mnb_specification.md) ? [Development delivery](reports/partial-random-mnb/research_findings.md)
+[Method history](docs/methodology/method_version_history.md) · [Two-class specification](docs/methodology/partial_random_mnb_specification.md) · [Earlier development comparison](reports/partial-random-mnb/research_findings.md)
 
 Set `method_variant` inside the `pso` object of a **new** configuration. Existing files default to `total_random` (the December 11 specification). With `partial_random`, all priors and two conditional rows are searchable. Remaining rows are estimated on Dsearch once per swarm using adaptive.alpha. At least three classes are required. The feature stage, Q07 repair and ensemble vote are shared. Use the compact CPU path for bounded runs.
 

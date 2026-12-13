@@ -2,6 +2,10 @@
 
 ## December 14
 
+- [x] Independently audit both releases and [verify GitHub consolidation](reports/partial-random-mnb/github_publication_verification.md).
+- [x] Verify all 84 [velocity experiments](reports/partial-random-mnb-velocity-study/README.md), deliver the [workbook](reports/partial-random-mnb-velocity-study/AFS-RGMNB_部分參數隨機生成與PSO速度限制實驗報告.xlsx) and record [reproduction steps](reports/partial-random-mnb-velocity-study/reproduction_guide.md).
+- [ ] Discuss [positive velocities, prior-only and inertia-only controls](reports/partial-random-mnb-velocity-study/limitations_and_next_steps.md) before considering a larger update budget. See the [proposed thesis changes](reports/partial-random-mnb-velocity-study/thesis_revision_proposal.md).
+
 - [x] Consolidate compatible histories on main and preserve unpublished Phase C work.
 - [x] Verify and tag Total Random MNB against the December 11 manuscript.
 - [x] Implement and numerically test Partial Random MNB, matched controls and checkpoint recovery.

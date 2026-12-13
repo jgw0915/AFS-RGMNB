@@ -39,6 +39,13 @@ redraw the ordered pair within a swarm. Bind checkpoints to the layout, frozen
 inputs, roles, environment and code. Use reports/partial-random-mnb/ for the
 bounded development comparison. Keep Phase C paused and outputs private.
 
+The [velocity study](reports/partial-random-mnb-velocity-study/README.md) is complete.
+Reuse the 84 cases. For private read-only reaggregation use
+`python -m tools.verify_velocity_receipts` on the recorded stack. For public
+report checks use `python tools/verify_velocity_excel.py`. Keep accuracy and
+execution time separate from search diagnostics. Consult the study protocol
+before changing velocity handling, execution scope or checkpoint identity.
+
 ## Revised Chapter 3 execution order
 
 Use `scripts/run_revised_cv.py` for the November 25 method. Within each fold,
