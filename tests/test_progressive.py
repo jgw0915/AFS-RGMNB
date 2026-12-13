@@ -179,7 +179,13 @@ class Progressive(TestCase):
         self.assertEqual(len(tables["results"]),60)
         pairs=[x for x in tables["paired"] if x["against"]=="B02"]
         self.assertEqual(sum(x["delta_pp"]>0 for x in pairs),2)
-        self.assertEqual(sum(x["delta_s"] is None for x in pairs),1)
+        self.assertEqual(sum(x["delta_s"] is None for x in pairs),0)
+        resumed=deepcopy(payload)
+        item=next(x for x in resumed["records"] if x["job"]["stage"]=="S1")
+        item["record"]["resumed"]=True
+        item["engineering"]["receipt_sha"]=fingerprint(item["record"])
+        excluded=[p for p in report.aggregate(resumed)["paired"] if p["id"]==item["job"]["id"]]
+        self.assertTrue(excluded and all(x["delta_s"] is None for x in excluded))
         with self.assertRaises(ValueError):
             bad=deepcopy(payload)
             bad["records"][0]["record"]["result"]["outcomes"]["B02"]["accuracy"]=.34
