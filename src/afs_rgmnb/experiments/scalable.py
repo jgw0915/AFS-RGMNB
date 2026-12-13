@@ -24,7 +24,7 @@ def _model_position(model):
 
 
 def swarm_contract(classes, features, pso, seed, alpha, layout):
-    return dict(method_variant=pso.method_variant, settings=asdict(pso), alpha=alpha,
+    return dict(method_variant=pso.method_variant, settings=asdict(pso), bounds=list(pso.bounds), alpha=alpha,
                 initialization_seed=seed, pso_seed=seed, random_control_stream=[seed, 117],
                 classes=np.asarray(classes).tolist(), features=np.asarray(features).tolist(),
                 selection_stream=[seed, 271] if layout else None,

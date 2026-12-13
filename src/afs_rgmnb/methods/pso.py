@@ -18,6 +18,7 @@ from .mnb import (
     MNBParameters, SubspaceMNB, _classes_and_encoding, _counts, _indices,
     class_log_scores,
 )
+from .movement import movement
 from .partial_random import PartialLayout, PartialScorer
 from .random_generation import (
     generate_parameters, normalize_position, parameters_to_position,
@@ -48,8 +49,16 @@ class PSOConfig:
     max_iterations: int
     c1: float
     c2: float
-    vmax: float
+    vmax: float | None = None
     method_variant: str = "total_random"
+    velocity_lower_bound: float | None = None
+    velocity_upper_bound: float | None = None
+
+    @property
+    def bounds(self):
+        if self.vmax is not None:
+            return -self.vmax, self.vmax
+        return self.velocity_lower_bound, self.velocity_upper_bound
 
     def __post_init__(self):
         if self.method_variant not in ("total_random", "partial_random"):
@@ -60,7 +69,24 @@ class PSOConfig:
                     or not isinstance(value, (int, np.integer)) or value < 1):
                 raise ValueError(f"{name} must be a positive integer")
             object.__setattr__(self, name, int(value))
-        for name in ("c1", "c2", "vmax"):
+        fields = ("velocity_lower_bound", "velocity_upper_bound")
+        if self.vmax is None:
+            for name in fields:
+                x = getattr(self, name)
+                if (isinstance(x, (bool, np.bool_)) or
+                        not isinstance(x, (float, int, np.integer, np.floating)) or not np.isfinite(x)):
+                    raise ValueError("Both velocity bounds must be finite numbers")
+                object.__setattr__(self, name, float(x))
+            lo, hi = self.bounds
+            if not lo < hi or not np.isfinite(hi-lo):
+                raise ValueError("Velocity bounds require a finite positive width")
+        else:
+            if any(getattr(self, k) is not None for k in fields):
+                raise ValueError("Specify vmax or the interval, never both")
+            object.__setattr__(self, "vmax", _positive_scalar(self.vmax, "vmax"))
+            if not np.isfinite(2*self.vmax):
+                raise ValueError("Velocity interval too wide")
+        for name in ("c1", "c2"):
             object.__setattr__(self, name, _positive_scalar(getattr(self, name), name))
 
 
@@ -132,10 +158,10 @@ class PSOResult:
 
 def _initialize_particle(classes, feature_indices, n_features_in, *, config, rng, layout=None):
     if layout is not None:
-        return layout.draw(rng), rng.uniform(-config.vmax, config.vmax, size=layout.dimension)
+        return layout.draw(rng), rng.uniform(*config.bounds, size=layout.dimension)
     parameters = generate_parameters(classes, feature_indices, n_features_in, rng=rng)
     position = parameters_to_position(parameters)
-    velocity = rng.uniform(-config.vmax, config.vmax, size=position.size)
+    velocity = rng.uniform(*config.bounds, size=position.size)
     return position, velocity
 
 
@@ -171,6 +197,12 @@ def _move_swarm(positions, velocities, personal_best, global_best, *, classes,
         next_velocities = _velocity_candidate(
             positions, velocities, personal_best, global_best,
             c1=config.c1, c2=config.c2, rhos=rhos)
+    observe = compact and layout is not None
+    lo, hi = config.bounds
+    if observe:
+        intended = next_velocities.copy()
+        repaired = np.empty_like(intended)
+        changed = np.zeros(len(positions), dtype=bool)
     next_positions = np.empty_like(positions)
     velocity_redraw_count = particle_reset_count = 0
     repaired_particles = 0
@@ -178,15 +210,18 @@ def _move_swarm(positions, velocities, personal_best, global_best, *, classes,
     reset_indices = []
     for particle in range(config.n_particles):
         velocity = next_velocities[particle]
-        invalid_speed = ~np.isfinite(velocity) | (np.abs(velocity) > config.vmax)
+        invalid_speed = ~np.isfinite(velocity) | (velocity < lo) | (velocity > hi)
         n_invalid = int(np.count_nonzero(invalid_speed))
         if n_invalid:
             start = perf_counter() if compact else 0.
             repaired_particles += 1
-            velocity[invalid_speed] = rng.uniform(-config.vmax, config.vmax, size=n_invalid)
+            velocity[invalid_speed] = rng.uniform(*config.bounds, size=n_invalid)
             velocity_redraw_count += n_invalid
             if compact:
                 trace.seconds["redraw"] = trace.seconds.get("redraw", 0.) + perf_counter() - start
+        if observe:
+            repaired[particle] = velocity
+            changed[particle] = bool(n_invalid)
         with np.errstate(over="ignore", invalid="ignore"):
             trial = positions[particle] + velocity
         if np.any(~np.isfinite(trial) | (trial <= 0) | (trial >= 1)):
@@ -214,6 +249,13 @@ def _move_swarm(positions, velocities, personal_best, global_best, *, classes,
                             "accepted_absolute_movement": accepted_movement})
         if compact:
             trace.steps[-1]["reset_indices"] = reset_indices
+            if observe:
+                accepted = np.ones(len(positions), dtype=bool)
+                accepted[reset_indices] = False
+                trace.steps[-1].update(
+                    movement=movement(intended, repaired, next_positions-positions,
+                                      accepted, len(classes), config.bounds),
+                    changed_indices=np.flatnonzero(changed & accepted).tolist())
     return next_positions, next_velocities, velocity_redraw_count, particle_reset_count
 
 
@@ -312,11 +354,12 @@ def optimize_mnb(X_search, y_search, *, classes, feature_indices, n_features_in,
                               positions[[int(np.argmax(fitness))]], compact=compact)
              if diagnostics or compact else None)
     if compact:
-        trace.seconds.update(initialization=initialized - begin, fitness=perf_counter() - initialized,
+        trace.seconds.update(initial_fitness=perf_counter()-initialized, initialization=initialized - begin, fitness=perf_counter() - initialized,
                              fixed_estimation=fixed_seconds, cache_setup=cache_seconds)
         trace.initial_sha = sha256(positions).hexdigest()
         trace.cache_bytes = scorer.cache.nbytes if scorer and prepared_fitness else 0
     origins = np.full(config.n_particles, "initial", dtype="<U8") if compact else None
+    repaired_origin = np.zeros(config.n_particles, dtype=bool)
     personal_best_scores = fitness.copy()
     evaluations = config.n_particles
     total_velocity_redraws = total_particle_resets = 0
@@ -360,6 +403,12 @@ def optimize_mnb(X_search, y_search, *, classes, feature_indices, n_features_in,
             step = trace.steps[-1]
             reset = np.zeros(config.n_particles, dtype=bool)
             reset[step.pop("reset_indices")] = True
+            changed = np.zeros_like(reset)
+            changed[step.pop("changed_indices", [])] = True
+            repaired_origin[improved] = changed[improved]
+            step.update(accepted_repaired=int(changed.sum()),
+                        improved_repaired=int((changed & improved).sum()),
+                        winner_repaired=bool(repaired_origin[entry.best_particle_index]))
             origins[improved & reset] = "reset"
             origins[improved & ~reset] = "accepted"
             step.update(best_reset=float(fitness[reset].max()) if reset.any() else None,
