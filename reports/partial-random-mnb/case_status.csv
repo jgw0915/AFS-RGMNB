@@ -1,0 +1,25 @@
+dataset,unit,seed,variant,execution,archived_evidence
+20news,101,42,total_random,completed,Phase A
+20news,101,42,partial_random,completed,
+20news,101,43,total_random,completed,Phase A
+20news,101,43,partial_random,completed,
+20news,101,44,total_random,completed,Phase A
+20news,101,44,partial_random,completed,
+20news,102,42,total_random,completed,Phase A
+20news,102,42,partial_random,completed,
+20news,102,43,total_random,completed,Phase A
+20news,102,43,partial_random,completed,
+20news,102,44,total_random,completed,Phase A
+20news,102,44,partial_random,completed,
+lsu,101,42,total_random,completed,Phase A
+lsu,101,42,partial_random,completed,
+lsu,101,43,total_random,completed,Phase A
+lsu,101,43,partial_random,completed,
+lsu,101,44,total_random,completed,Phase A
+lsu,101,44,partial_random,completed,
+lsu,102,42,total_random,completed,Phase A
+lsu,102,42,partial_random,completed,
+lsu,102,43,total_random,completed,Phase A
+lsu,102,43,partial_random,completed,
+lsu,102,44,total_random,completed,Phase A
+lsu,102,44,partial_random,completed,
