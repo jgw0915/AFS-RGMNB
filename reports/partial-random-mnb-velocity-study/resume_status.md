@@ -20,3 +20,5 @@ No numerical continuation was started. The logged 179.5554 seconds include both 
 ## Recovery gate
 
 Stages 3–5 are COMPLETED_VERIFIED. The read-only [receipt check](../../tools/verify_velocity_receipts.py) matched all 84 cases against the frozen commit, source and partition hashes, selected classes, fixed rows, initialized positions, seeds, environment and budget. All 252 group receipts passed. Temporary re-aggregation reproduced the seven CSVs and manifest after newline normalization. The historical evidence checker also passed. There are zero pending, failed, skipped or resumed velocity cases and zero seconds of estimated training remaining. No scheduler invocation was needed. The old remote CI run 49144614376 was independently queried and had succeeded.
+
+Workbook delivery is COMPLETED_VERIFIED. See [validation](excel_report_validation.md) for the updated hash, independent comparisons, Excel recalculation, visual sample and sanitized rebuild. Original f36f444 remains recoverable.
