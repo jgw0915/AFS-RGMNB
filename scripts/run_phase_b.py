@@ -96,12 +96,12 @@ def estimate(name, adaptive, pso, controls):
                           candidates=adaptive.candidates_per_group, method_variant=pso.method_variant)
 
 
-def prepare(name, settings, mode, unit, *, pool=None, data_root=ROOT, return_columns=False):
+def prepare(name, settings, mode, unit, *, pool=None, data_root=ROOT, return_columns=False, batch_rows=None):
     start = perf_counter()
     if pool is not None:
         X, y, groups, source_rows = load_pool(name, settings, pool, data_root)
     elif mode == "training":
-        X, y, groups, source_rows, _, _ = load_training(name)
+        X, y, groups, source_rows, _, _ = load_training(name, batch_rows=batch_rows)
     else:
         dataset = load_dataset(settings, ROOT / settings["source_path"], root=ROOT)
         X, y = dataset.X, dataset.y

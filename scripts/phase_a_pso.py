@@ -49,14 +49,14 @@ def training_indices(archive, n):
     return rows, len(archive["fit"])
 
 
-def load_training(name):
+def load_training(name, *, batch_rows=None):
     prefix, classes, expected = FILES[name]
     config = ROOT / f"configs/experiments/{prefix}_20261130_v1.json"
     cfg = json.loads(config.read_text(encoding="utf-8-sig"))
     archive = ROOT / f"outputs/reproduction-20261130-corrected-a860eb6/{name}/fold_00/fold.npz"
     if file_sha256(archive) != expected:
         raise ValueError("Unexpected outer partition checkpoint")
-    source = load_dataset(cfg, ROOT / cfg["source_path"], root=ROOT)
+    source = load_dataset(cfg, ROOT / cfg["source_path"], root=ROOT, batch_rows=batch_rows)
     with np.load(archive) as saved:
         rows, old_fit = training_indices(saved, source.X.shape[0])
     X, y = source.X[rows], source.y[rows]

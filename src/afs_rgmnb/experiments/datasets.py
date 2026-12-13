@@ -56,7 +56,18 @@ def _aligned_matrix_metadata(path):
     return [row["sample_id"] for row in rows], np.asarray([row["label"] for row in rows]), groups
 
 
-def load_dataset(settings, source, *, root):
+def _bounded_counts(sequences, batch_rows):
+    """All rows in source order, with temporary Python lists limited to one batch."""
+    if batch_rows is None:
+        return sparse_dna_matrix(sequences, 8, None)
+    if not isinstance(batch_rows, int) or batch_rows < 1:
+        raise ValueError("batch_rows must be positive")
+    blocks = [sparse_dna_matrix(sequences[i:i+batch_rows], 8, None)
+              for i in range(0, len(sequences), batch_rows)]
+    return sparse.vstack(blocks, format="csr")
+
+
+def load_dataset(settings, source, *, root, batch_rows=None):
     fingerprints = {}
 
     def verify(key, path):
@@ -105,6 +116,6 @@ def load_dataset(settings, source, *, root):
     groups = [record.group_id for record, _ in selected]
     if not labels or any(label is None for label in labels) or not all(groups):
         raise ValueError("Every eligible sequence needs a resolved target and an audited identity group")
-    X = sparse_dna_matrix([sequence for _, sequence in selected], 8, None)
+    X = _bounded_counts([sequence for _, sequence in selected], batch_rows)
     return ExperimentDataset(X, np.asarray(labels), [r.sample_id for r, _ in selected],
                              np.arange(4**8), fingerprints, groups)

@@ -56,6 +56,25 @@ def evaluate(ensemble, data, X, y):
     return result
 
 
+def full_fitted(stats, data, X, y, alpha):
+    """Exact full-vocabulary MNB in class blocks without retaining dense model copies."""
+    import numpy as np
+    from afs_rgmnb.experiments.test_controls import _metrics
+    result = {}
+    for role, matrix, truth in (("search", data.X_search, data.y_search), ("validation", X, y)):
+        scores = np.empty((len(truth), len(stats.classes)))
+        for start in range(0, len(stats.classes), 16):
+            part = slice(start, start+16)
+            theta = stats.feature_counts[part].toarray() + alpha
+            theta /= theta.sum(axis=1, keepdims=True)
+            scores[:, part] = matrix @ np.log(theta).T + np.log(stats.class_counts[part]/stats.n_samples)
+        pred = stats.classes[scores.argmax(1)]
+        metrics = _metrics(truth, pred, stats.classes)
+        result[role] = {k: metrics[k] for k in ("accuracy","macro_f1","balanced_accuracy","recall","n")}
+        result[role]["voting_ties"] = 0
+    return result
+
+
 def check_total(old, swarms, scores):
     for archived, current in zip(old["members"], swarms, strict=True):
         for key in ("initial_sha", "seed", "resets", "redraws", "winner", "evaluations"):
@@ -100,16 +119,24 @@ def execute(name, unit, root, variant, deadline):
                     config=config_hash, sources=hashes, plan=PLAN, environment=env)
     cp = Checkpoints(folder, identity)
     required = b.estimate(name, adaptive, pso, True)
-    # The full fitted control runs after releasing the loader and PSO arrays.
-    # Budget the larger stage, including eight dense parameter-sized work arrays.
-    if variant == "total_random":
-        full_bytes = 8*8*b.FILES[name][1]*(83635 if name == "20news" else 65536)
-        required = max(required, 512*b.MIB + full_bytes)
+    # Only this bounded LSU loader batches the list-to-CSR conversion. The five
+    # input allowances cover packed matrices and temporaries, separately from
+    # Phase B's base, population, full models, history, score and cache terms.
+    if name == "lsu":
+        required = b.estimate_bytes(classes=169, features=128, particles=50, groups=3,
+                                    search_rows=3400, source_bytes=72*b.MIB, controls=True,
+                                    feature_rounds=4, candidates=4, method_variant=variant)
+    # The 16-class fitted diagnostic runs after releasing active swarms.
+    required = max(required, 512*b.MIB + 4*8*16*83635)
     limit = PLAN["limit_mib"] * b.MIB
     def guard():
         if perf_counter() >= deadline:
             raise TimeoutError("Stopped at safe boundary")
-        b.admit(required, workers=1, limit=limit, directory=OUT)
+        # Credit only this worker's already resident private pages within
+        # the base allowance. Preserve the full 512 MiB free reserve.
+        resident = min(384*b.MIB, psutil.Process().memory_full_info().uss)
+        b.admit(required, workers=1, limit=limit, directory=OUT,
+                available=psutil.virtual_memory().available + resident)
 
     b.verify_inputs(name, settings, "training", hashes)
     done = cp.read("done")
@@ -125,7 +152,8 @@ def execute(name, unit, root, variant, deadline):
     available = psutil.virtual_memory().available
     print(folder.name, "free/required MiB", int(available/b.MIB), int(required/b.MIB), flush=True)
     guard()
-    data, X, y, roles, _, columns = b.prepare(name, settings, "training", unit, return_columns=True)
+    data, X, y, roles, _, columns = b.prepare(name, settings, "training", unit, return_columns=True,
+                                                         batch_rows=128)
     archived = old["partition"]
     if (roles["hashes"] != archived["role_sha"] or roles["vocabulary"] != archived["vocabulary"]
             or roles["rows"] != archived["role_rows"]):
@@ -155,8 +183,7 @@ def execute(name, unit, root, variant, deadline):
                   for s in selected.selected_subspaces]
         scores["fitted"] = evaluate(VotingEnsemble(fitted), data, X, y)
         check_total(old["result"], swarms, scores)
-        full = SubspaceMNB.from_statistics(stats, np.arange(stats.n_features), alpha=adaptive.alpha)
-        scores["full"] = evaluate(VotingEnsemble([full]), data, X, y)
+        scores["full"] = full_fitted(stats, data, X, y, adaptive.alpha)
     else:
         stats = class_statistics(data.X_search, data.y_search, class_order=selected.classes)
         fitted = [SubspaceMNB.from_statistics(stats, s, alpha=adaptive.alpha)
@@ -187,9 +214,9 @@ def execute(name, unit, root, variant, deadline):
 def schedule(action):
     import psutil
     free = psutil.virtual_memory().available / 2**20
-    if free < 1346:
+    if free < 1280:
         raise SystemExit(f"Admission deferred: {free:.0f} MiB free before imports. "
-                         "The smallest job needs over 1346 MiB including reserve.")
+                         "Waiting for 1280 MiB before imports and live admission.")
     from scripts.run_phase_b import run_lock
     from afs_rgmnb.experiments.scalable import Checkpoints
     with run_lock(OUT):
