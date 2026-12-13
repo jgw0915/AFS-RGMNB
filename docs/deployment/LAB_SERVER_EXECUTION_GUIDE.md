@@ -42,7 +42,7 @@ git merge --ff-only origin/main
 固定採用通過本次數值測試的版本。下面的 detached HEAD 只供執行，保留 main 與所有歷史。若要保留日後更新的 main 環境，可在獨立 clone 操作。執行版本已有測試、範例、工作簿與完整腳本，本手冊另保留在 GitHub 的 main。
 
 ```powershell
-$rev = 'e3bbf62b3e7f9fb82233f7d25953de177e1bc0b5'
+$rev = '7c13a8ad684bd5f126ccde1a58e9c6ef70b7ee7f'
 git switch --detach $rev
 if ((git rev-parse HEAD) -ne $rev) { throw 'Wrong revision' }
 py -3.10 -m venv .venv
