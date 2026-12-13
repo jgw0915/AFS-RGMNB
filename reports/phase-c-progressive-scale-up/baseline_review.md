@@ -1,0 +1,5 @@
+# Phase C restart
+
+The new progressive benchmark is authorized separately from the archived scale-up campaign. At intake local main and fetched origin/main both identified d41077010e8a6be5d4755c91002f69657ec78f75. One branch, one worktree, no stash, staged, unstaged or untracked work. Eleven annotated references and their dereferenced remote entries remain in place. No retirement necessary. The [velocity report](../partial-random-mnb-velocity-study/README.md) and original reports remain immutable. No historical trial will be counted as a Bagging run.
+
+Read the active manuscript, [Q07/Q08](../../docs/methodology/open_questions.md), [partial layout](../../docs/methodology/partial_random_mnb_specification.md), [matched protocol](../partial-random-mnb/experimental_protocol.md), [Phase B resource design](../phase-b-scalability-readiness/resource_estimation_model.md), and [velocity diagnostics](../partial-random-mnb-velocity-study/research_findings.md). The server target is Windows Server 2022. The local machine is not that host. The previous 30-minute guard does not apply to this framework.
