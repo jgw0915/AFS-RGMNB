@@ -1,0 +1,7 @@
+# Host validation
+
+**SERVER_RUNTIME_VALIDATION_PENDING** for the actual shared Windows Server 2022 host. No command ran there. [User procedure](../../docs/deployment/LAB_SERVER_EXECUTION_GUIDE.md).
+
+The local Windows desktop reported build 26300, Intel Core Ultra 5 225, 10 physical processors and about 15.72 GiB installed RAM. The Python platform string in [manifest](smoke/manifest.json) uses the Windows NT 10.0 version. A separate user environment with a space and Traditional Chinese directory name used CPython 3.10.22 x64 via uv. Python 3.12.7 was used for the original private pack preparation. Numerical runs used one worker and one library thread. The revised preflight on this desktop measured 3405 MiB available and 424614 MiB disk free. No desktop resource measurement is a live server guarantee.
+
+Downloaded Windows wheels with pip download --only-binary=:all: for [server](../../requirements-lab-server.txt) and [reports](../../requirements-phase-c-report.txt). Installed offline with --no-index and --find-links, then editable installation without dependencies or build isolation. pip check passed. Numerical dependency versions are recorded per case. Tests include two spawned processes, file locks, spaces and Unicode paths. The online Windows installer, lab network policy, remote desktop session persistence and concurrent private-data jobs on the server remain untested. [GitHub workflow](../../.github/workflows/python310.yml) uses Python 3.10 on windows-2022 and ubuntu-latest without private inputs. CI checks are separate from lab validation.
