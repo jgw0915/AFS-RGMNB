@@ -28,6 +28,17 @@ the user's explicit approval. Local reviewed commits are authorized.
   `python tools/check_thesis_spec.py` before changing mathematical code. A changed
   source requires review, not automatic rewriting of the thesis or fingerprint.
 
+## December 14 method versions
+
+Keep one active main branch. No publication or remote retirement without approval.
+Preserve total-random-mnb-v1.0 as the December 11 reference and maintain its
+implicit default. Specify pso.method_variant in new experiment configurations.
+For partial_random, read docs/methodology/partial_random_mnb_specification.md.
+Estimate fixed rows only on Dsearch after the last feature iteration. Never
+redraw the ordered pair within a swarm. Bind checkpoints to the layout, frozen
+inputs, roles, environment and code. Use reports/partial-random-mnb/ for the
+bounded development comparison. Keep Phase C paused and outputs private.
+
 ## Revised Chapter 3 execution order
 
 Use `scripts/run_revised_cv.py` for the November 25 method. Within each fold,

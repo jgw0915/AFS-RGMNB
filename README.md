@@ -1,5 +1,23 @@
 # AFS-RGMNB
 
+## Two method versions on main
+
+[Method history](docs/methodology/method_version_history.md) ? [Two-class specification](docs/methodology/partial_random_mnb_specification.md) ? [Development delivery](reports/partial-random-mnb/research_findings.md)
+
+Set `method_variant` inside the `pso` object of a **new** configuration. Existing files default to `total_random` (the December 11 specification). With `partial_random`, all priors and two conditional rows are searchable. Remaining rows are estimated on Dsearch once per swarm using adaptive.alpha. At least three classes are required. The feature stage, Q07 repair and ensemble vote are shared. Use the compact CPU path for bounded runs.
+
+```json
+{
+  "pso": {
+    "method_variant": "partial_random",
+    "n_particles": 50, "max_iterations": 5,
+    "c1": 1.4, "c2": 1.4, "vmax": 0.00001
+  }
+}
+```
+
+For the [paired development protocol](reports/partial-random-mnb/experimental_protocol.md), use `python -m scripts.run_partial_panel smoke`, then `python -m scripts.run_partial_panel panel` after smoke checks. Export completed receipts with `python -m tools.report_partial_panel`. These commands require local private frozen inputs, Phase A receipts and the original desktop stack. The training units overlap. Dsearch measures in-sample performance and Dvalidation is for development only. No Dtest tuning or server execution.
+
 ## Local development
 
 Main integrates the corrected baseline, Phase A and Phase B. Phase C schedules are paused. See [recovery and branch history](reports/partial-random-mnb/repository_consolidation.md).

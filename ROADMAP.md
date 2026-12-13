@@ -3,7 +3,11 @@
 ## December 14
 
 - [x] Consolidate compatible histories on main and preserve unpublished Phase C work.
-- [ ] Review reduced random parameter search before any scale-up.
+- [x] Verify and tag Total Random MNB against the December 11 manuscript.
+- [x] Implement and numerically test Partial Random MNB, matched controls and checkpoint recovery.
+- [ ] Review [paired development evidence](reports/partial-random-mnb/research_findings.md), uniform class selection, Dsearch reuse and Q07 with the advisor.
+- [ ] Once approved, apply the [revision proposal](reports/partial-random-mnb/equation_change_mapping.md) in the separate thesis project.
+- [ ] Finalize independent evaluation and Q08 before any scale-up. Phase C stays paused.
 
 ## Phase B execution readiness
 
