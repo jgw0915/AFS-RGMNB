@@ -1,0 +1,13 @@
+# Observation log
+
+14 December 2026, frozen panel. All entries describe development evidence. Each cited code refers to both datasets, six cases each. Counts are diagnostic totals. [Findings](research_findings.md) give the comparison keys.
+
+| ID and stage | Question and setting | Observation and record | Interpretation and rival explanation | Verification to pursue |
+|---|---|---|---|---|
+| O1 screening and extension | RQ1–2 V00–V05 | [Velocity](velocity_diagnostics.csv) gives 97.52% and 97.47% redraw at V00, essentially none at V05, yet 100% reset at V03–V05. | Widening alone failed to preserve movements. Q07 and dimension may drive the transition. | Confirm boundary interpretation before changing it. |
+| O2 priority | RQ3–4 V06 vs V05 | [Pairs](paired_comparisons.csv) give +1.484 and −0.490 pp. V06 accepted over 99% of proposals in both. | Positivity reduces negative excursions. Different regenerations and streams could explain the accuracy contrast. | Repeat on independent units after method review. |
+| O3 movement review | RQ7 V05–06 | [Block totals](directional_search_diagnostics.csv) give V06 repair cosines above .999 and actual cosines near .001 and −.129. V05 has no displacement observations. | Normalization can remove common velocity components. Scale differences between blocks also affect the pooled cosine. | Compare prior and row blocks with an inertia-only control. |
+| O4 search review | RQ5–6 V06 | [Pairs](paired_comparisons.csv) show nine gains on Dsearch versus V00, seven of them gains on validation. Against independent search, eight wins in twelve. | Best-member retention does not guarantee a better vote. Dsearch fitting and repeated partitions may contribute. | Require an untouched evaluation design. |
+| O5 diagnostic controls | RQ8 all | [Summary](summary.csv) prior_only_pp stays negative. Smallest LSU deficit is 0.095 pp. | Fitting every row could matter more than local guidance. Different streams and pair selection confound attribution. | Compare fitted rows with matched prior draws. |
+| O6 timing | RQ9 V06 vs V00 | [Runtime](runtime_memory_comparison.csv) yields +.043 and −.027 s mean build differences. | No stable speed advantage. Separate smoke setup and fixed order can dominate. | Counterbalance order and independently time whole builds before claiming savings. |
+| O7 validation | Workbook sheet 04 | Four initial cache discrepancies arose because helper formulas linked SD instead of build seconds. | A correct cached display can obscure an incorrect reference. | Corrected to E and I. Full Excel recalculation repeated. See [validation](excel_report_validation.md). |
