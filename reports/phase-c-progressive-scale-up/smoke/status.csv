@@ -1,0 +1,7 @@
+checkpoint,dataset,id,level,member,seconds,seed,stage,status,step,unit
+True,20news,be3b304d5a44c8d64482a8beaa421ca8026facbfc9b1e4155a9ba13a1765b349,base,,4.6118215000024065,42,S0,complete,verified,101
+True,lsu,f778c4dff129830bf2bbbfec644a24db461ac5d1c7f1d7fedcd39d3e258c063e,base,,10.040801999974065,42,S0,complete,verified,101
+True,20news,bfdd3377b3632eb6ffb693d1f45a9961672ef8a6a1fd9ff2dcf65c26bcd6572a,m256,,8.795145200041588,42,S1,complete,verified,101
+True,lsu,0e6e928228212aa09592d63bb59213dc7c746ad826a26cdd02017ce0ba94f095,m256,,16.33923440001672,42,S1,complete,verified,101
+True,20news,d778ac2ecac9e91da91e335bddbce06eeaecde768f96675043945cfc5254e7cf,base,,5.953994999988936,42,S5,complete,verified,101
+True,lsu,c2c51c6faab36f5156bf163304c57ce608a389f3d3dd317855874c94b63cefad,base,,14.450766799971461,42,S5,complete,verified,101
