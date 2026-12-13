@@ -1,0 +1,18 @@
+# Trace an experimental claim
+
+The join key is dataset-unit-root-Vxx, for example lsu-102-44-V06. Group numbers 0–2 identify members. The [schedule](experiment_schedule.csv) and [configuration](../../configs/experiments/velocity.json) were fixed at 63cc2ab. The [manifest](experiment_manifest.json) binds those rows to the private evidence. Public means use [summary](summary.csv). The [workbook](AFS-RGMNB_部分參數隨機生成與PSO速度限制實驗報告.xlsx) presents all figures.
+
+| Claim | Implementation and setting | Derived evidence | Independent check |
+|---|---|---|---|
+| Reduced search layout, all-class priors and fixed Dsearch rows | [PartialLayout](../../src/afs_rgmnb/methods/partial_random.py), all Vxx | [Dimensions](velocity_diagnostics.csv), [pairs and hashes](winner_provenance.csv) | [PartialTests](../../tests/test_partial_random.py), [decoded rows](../../tools/report_partial_panel.py) |
+| V06 uses positive speeds, Q07 preserved | [PSOConfig and _move_swarm](../../src/afs_rgmnb/methods/pso.py), V00/V05/V06 | [Lower, upper and reset counts](velocity_diagnostics.csv) | [VelocityTests](../../tests/test_velocity.py) and [receipt verification](../../tools/verify_velocity_receipts.py) |
+| Direction retention differs from displacement | [movement](../../src/afs_rgmnb/methods/movement.py) and [specification](mathematical_specification.md) | [Four blocks per group](directional_search_diagnostics.csv), [origins](winner_provenance.csv) | [Counter reconciliation](../../tools/verify_velocity_excel.py), sheet 06 |
+| Equal budget and validation differences | [random_budget_control](../../src/afs_rgmnb/experiments/diagnostics.py) and [score](../../scripts/run_velocity.py) | [Arm rows](experiment_results.csv), [420 comparisons](paired_comparisons.csv) | [Export checks](../../tools/export_velocity.py), sheets 05 and 08 |
+| Prior-only and historical Total controls | [prior_only](../../scripts/run_partial_panel.py), [historical protocol](../partial-random-mnb/experimental_protocol.md) | [Historical rows](../partial-random-mnb/experiment_results.csv) | [Independent audit](../partial-random-mnb/independent_audit.md), sheet 04 |
+| Search time and build time differ | [compact_swarm](../../src/afs_rgmnb/experiments/scalable.py), [timer definitions](experimental_protocol.md) | [Timing and memory](runtime_memory_comparison.csv) | [Excel validation](excel_report_validation.md), sheet 07 |
+
+## Public versus restricted
+
+Public case records contain fractions, durations, fingerprints and aggregate counters only. The manifest's environment.commit applies to every velocity case. The historical section associates prior cases with an equivalent source snapshot and original receipt checksums. Each case includes three role hashes, vocabulary and column digest, class order digest, subset hashes, seeds, sources, execution mode, UTC timestamps and actual budget. The configuration digest is SHA-256 of canonical JSON [settings, velocity ID]. The partition digest uses the full roles object. Canonical JSON sorts keys, uses compact separators and excludes NaNs.
+
+Private receipt paths are outputs/velocity/{id}/done.json and g0.json through g2.json. Their hashes are receipt and groups in the manifest. The group bodies include model probabilities and must remain private. Inputs, old archives, reference PDF, full private outputs and local recovery materials are excluded. See [reproduction](reproduction_guide.md) for the authorized read-only check. The workbook can be independently reconstructed without access to any restricted file. The tabular evidence supports arithmetic checks, but independent refitting requires the original private inputs.
