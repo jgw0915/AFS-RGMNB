@@ -51,3 +51,6 @@ __pycache__/
 .pytest_cache/
 *.pyc
 .DS_Store
+
+# Ignore career review documents
+CAREER_REVIEW.md
